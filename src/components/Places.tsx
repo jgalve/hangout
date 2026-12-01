@@ -141,6 +141,7 @@ export function Places({user}:{user:User}){
       <button type="button" onClick={()=>remove(place.id)}>Remove</button>
       <form className="place-story-form" onSubmit={event=>saveStory(event,place)}>
         <label>Place story
+          <small className="fine">Optional, up to 280 characters. Visible to people who share this place.</small>
           <textarea
             value={storyDrafts[place.id]||''}
             maxLength={280}
@@ -149,7 +150,6 @@ export function Places({user}:{user:User}){
             onChange={event=>setStoryDrafts(current=>({...current,[place.id]:event.target.value}))}
           />
         </label>
-        <p className="fine">Optional, up to 280 characters. Visible to people who share this place.</p>
         <button className="primary" type="submit" disabled={savingStoryId===place.id}>
           {savingStoryId===place.id?'Saving…':'Save story'}
         </button>
