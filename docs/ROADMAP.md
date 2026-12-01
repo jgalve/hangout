@@ -87,7 +87,7 @@ Hardening work before closed beta:
 - Prevent meetup status changes that violate the state model.
 - Add database tests for concurrency and duplicate mutual likes.
 - Replace prompt-based reporting with a structured accessible dialog — implemented; local database verification pending.
-- Replace public Nominatim calls with a production geocoder and cache.
+- Geoapify integration for place search in local and deployed environments is implemented; monitor usage and add caching if beta traffic requires it.
 
 Acceptance gate:
 
@@ -199,7 +199,7 @@ Do not implement live “I’m here now” check-ins until expiry, visibility, r
 | Safety incident | Complete Phase 3 before public launch, publish response targets, maintain escalation coverage |
 | Location privacy leak | Do not expose exact live locations; use shared place context and coarse distance bands only |
 | RLS misconfiguration | Automated policy tests, separate Supabase environments, security review before production |
-| Public Nominatim limits | Migrate to Mapbox Search, Google Places, HERE, or a cached server-side provider |
+| Geoapify quota or availability | Monitor daily credits; add caching or a protected proxy if beta traffic requires it |
 | Spam or harassment | Rate limits, risk flags, block/mute enforcement, trained moderation |
 | Fake profiles | Photo controls, optional verification, rate limits, report tooling |
 | Duplicate or inconsistent match state | Database uniqueness constraints and concurrency integration tests |

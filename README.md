@@ -34,7 +34,7 @@ The signed-out home page is a public marketing page. Its sign-up and login links
 - TypeScript 5
 - Vite 7
 - Supabase Auth, PostgreSQL, Realtime, and Row Level Security
-- OpenStreetMap Nominatim for development place search
+- Geoapify Geocoding and Reverse Geocoding for place search in local and deployed environments
 - Planned Phase 3 tooling: Supabase CLI, pgTAP, Vitest, React Testing Library, Playwright, GitHub Actions, and Sentry
 
 ## Repository structure
@@ -68,7 +68,9 @@ hangout-development-package/
 │   │   ├── Meetup.tsx
 │   │   ├── Places.tsx
 │   │   └── ProfileEditor.tsx
-│   └── lib/supabase.ts
+│   ├── lib/
+│   │   ├── geoapify.ts
+│   │   └── supabase.ts
 ├── scripts/
 │   └── seed-makati-test-users.mjs
 └── supabase/migrations/
@@ -89,7 +91,14 @@ hangout-development-package/
     ├── 015_admin_dashboard.sql
     ├── 016_hangout_personality_one_word.sql
     ├── 017_custom_hangout_personality.sql
-    └── 018_manual_identity_verification.sql
+    ├── 018_manual_identity_verification.sql
+    ├── 019_multiple_custom_hangout_personalities.sql
+    ├── 020_match_only_social_profiles.sql
+    ├── 021_discover_hangout_rankings.sql
+    ├── 022_match_profile_view.sql
+    ├── 023_featured_hangout.sql
+    ├── 024_featured_hangout_place_link.sql
+    └── 025_geoapify_place_identity.sql
 ```
 
 # Combined development phases
@@ -171,7 +180,7 @@ Remaining hardening:
 - Add pagination, message retry, and Realtime reconnect behavior.
 - Replace `prompt` and `confirm` with accessible dialogs.
 - Add concurrency, RPC, and RLS tests.
-- Replace public Nominatim browser calls with a supported production provider or protected proxy.
+- Monitor Geoapify quota and search quality; add caching or a protected proxy if beta traffic requires it.
 
 **Acceptance gate:** two users sharing a place can discover each other, create exactly one match under concurrent likes, exchange authorized realtime messages, manage a meetup proposal, and stop interaction after a block.
 
@@ -192,13 +201,9 @@ Workstreams:
 7. Session revocation, data export, and account deletion
 8. ESLint, Prettier, Vitest, React Testing Library, Playwright, Supabase CLI, pgTAP, GitHub Actions, and Sentry
 
-The initial baseline uses migrations `001` through `006`; current migrations extend through `018`. Continue with new numbers and do not reuse migration filenames:
+The initial baseline uses migrations `001` through `006`; current migrations extend through `025`. Apply migrations in numeric order and do not reuse migration filenames.
 
-```text
-019_rate_limits.sql
-020_photo_moderation.sql
-021_account_lifecycle.sql
-```
+Migration `025_geoapify_place_identity.sql` adds provider-scoped place IDs while preserving legacy OSM IDs.
 
 First tickets:
 
@@ -207,7 +212,7 @@ First tickets:
 - `DB-303`: validated meetup-transition RPCs
 - `TEST-304`: Supabase CLI and pgTAP RLS test foundation
 
-The migration and client integration for these tickets are implemented. `npm install` installs the project-scoped Supabase CLI. Install and start Docker Desktop, start a disposable local stack with `npm run db:start`, and run `npm run test:db` to execute all database suites before applying migrations 007–022 to a hosted project. The tests require Docker to be running.
+The migration and client integration for these tickets are implemented. `npm install` installs the project-scoped Supabase CLI. Install and start Docker Desktop, start a disposable local stack with `npm run db:start`, and run `npm run test:db` to execute all database suites before applying migrations 007–025 to a hosted project. The tests require Docker to be running.
 
 **Acceptance gate:** a trained moderator can investigate and action a report without direct database access; blocked interactions are denied by the database; sensitive actions are audited; automated security tests pass.
 
@@ -225,7 +230,7 @@ Planned:
 - Playwright user-journey and pgTAP RLS tests.
 - Jurisdiction-reviewed Privacy Policy, Terms, and Community Guidelines.
 - Moderator staffing and response targets.
-- Production geocoding using Mapbox Search, Google Places, HERE, or a protected cache/proxy.
+- Verify Geoapify production configuration, quota, and restrictions; add caching or a protected proxy if beta volume requires it.
 
 Suggested beta gates:
 
@@ -296,7 +301,10 @@ Configure `.env.local`:
 ```text
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
+VITE_GEOAPIFY_API_KEY=YOUR_RESTRICTED_GEOAPIFY_KEY
 ```
+
+Restrict the Geoapify key to the app's local and deployed origins and only the APIs the app uses. Vite embeds `VITE_*` values into the public frontend, so this is a browser key, not a server secret.
 
 Run:
 
@@ -476,7 +484,7 @@ High-risk scenarios must cover unauthorized reads, concurrent reciprocal likes, 
 | Safety incident | Complete Phase 3 and establish escalation coverage before public launch |
 | Location privacy leak | Use place context and coarse bands, never exact live coordinates |
 | RLS misconfiguration | pgTAP negative tests, separate environments, and security review |
-| Nominatim limits | Move to Mapbox Search, Google Places, HERE, or a protected cached proxy |
+| Geoapify quota or availability | Monitor daily credits; add caching or a protected proxy if beta traffic requires it |
 | Spam and harassment | Rate limits, risk signals, block/mute enforcement, and moderation |
 | Fake profiles | Controlled photos, optional verification, rate limits, and reporting |
 | Duplicate matches | Unique database constraints and concurrency tests |

@@ -4,6 +4,19 @@ Use this lightweight template per feature.
 
 ## Pending and deferred follow-ups
 
+### Geoapify geocoder replacement and database verification
+- Status: Active app updated and migration 025 applied; database test failures remain unresolved
+- Goal: Replace active-app Nominatim geocoding in local and deployed environments while preserving legacy OSM place identity.
+- Acceptance criteria:
+  - [x] Use Geoapify for active-app place search and current-location lookup.
+  - [x] Add provider-scoped place IDs and retain existing OSM IDs as legacy metadata.
+  - [x] Reconcile remote migration history for 001–024 and apply migration 025 without replaying earlier SQL.
+  - [x] Make the featured-hangout test isolate the mutable sample row and compare coordinates to the canonical place; all 26 assertions pass through remote SQL execution.
+  - [ ] Run the full Supabase pgTAP suite; the CLI runner requires Docker even with `--remote`.
+- Files: `src/lib/geoapify.ts`, `src/components/Places.tsx`, `supabase/migrations/025_geoapify_place_identity.sql`, `supabase/tests/database/featured_hangout.test.sql`
+- Developer notes: The user confirmed the linked Supabase project is disposable and migrations 001–024 were already applied. Supabase CLI initially showed an empty remote migration ledger; versions 001–024 were marked applied in the ledger, then migration 025 was applied. The CLI labels this project `production`.
+- QA results: The provider-integrity query returned zero missing, mismatched, unsupported, or Geoapify-with-OSM identities. The featured-hangout test now resets its sample row transactionally and compares returned coordinates to the canonical place; all 26 assertions passed remotely. With Docker skipped, direct remote SQL runs also passed six other files, found assertions failing in five files, and could not execute two files through the SQL-query interface (`admin_dashboard` fixture guard and `place_stories` data-modifying CTE). This is not a clean full-suite result; the standard `supabase test db --remote` runner still requires Docker.
+
 ### Manual ID verification deployment and database tests
 - Status: Deferred per user
 - Goal: Verify and safely apply migration 018 for the manual ID review flow.
@@ -12,7 +25,7 @@ Use this lightweight template per feature.
   - [ ] Reconcile the hosted migration history before applying migration 018.
   - [ ] Confirm ID upload, admin/moderator review, cleanup retries, and badge behavior after migration.
 - Files: `supabase/migrations/018_manual_identity_verification.sql`, `supabase/tests/database/identity_verification.test.sql`
-- Developer notes: The local database tests have not run because Postgres at `127.0.0.1:54322` was unavailable and Docker/Podman was not installed. Nothing was applied to production. Prior checks found the hosted migration ledger empty despite schema markers for earlier migrations; do not run `supabase db push` until that history is reconciled.
+- Developer notes: Earlier checks found the remote migration ledger empty despite existing schema markers. The user later confirmed migrations 001–024 were already applied to the linked disposable project; the ledger was reconciled and migration 025 was applied. The CLI labels the linked project `production`; full database tests remain unverified.
 
 ### Google and Facebook OAuth configuration and validation
 - Status: App implementation complete; provider setup and live credentials pending

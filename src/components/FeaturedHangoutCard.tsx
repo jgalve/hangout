@@ -4,6 +4,8 @@ export type FeaturedHangout={
   place_id:string|null
   osm_type:string|null
   osm_id:string|null
+  lat:number|null
+  lon:number|null
   venue_name:string
   promo_title:string
   promo_description:string
@@ -18,9 +20,12 @@ export type FeaturedHangout={
 
 export type FeaturedPinState='checking'|'unavailable'|'limit'|'pinning'|'busy'|'pinned'|'available'
 
-export function getOpenStreetMapUrl(osmType:string|null,osmId:string|null){
-  if(!osmType||!osmId||!['node','way','relation'].includes(osmType)||!/^\d+$/.test(osmId))return null
-  return `https://www.openstreetmap.org/${osmType}/${osmId}`
+export function getOpenStreetMapUrl(osmType:string|null,osmId:string|null,lat:number|null,lon:number|null){
+  if(osmType&&osmId&&['node','way','relation'].includes(osmType)&&/^\d+$/.test(osmId)){
+    return `https://www.openstreetmap.org/${osmType}/${osmId}`
+  }
+  if(lat===null||lon===null||!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return null
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`
 }
 
 export function FeaturedHangoutCard({
@@ -38,7 +43,7 @@ export function FeaturedHangoutCard({
 
   useEffect(()=>{setImageFailed(false)},[hangout.photo_url])
 
-  const mapUrl=getOpenStreetMapUrl(hangout.osm_type,hangout.osm_id)
+  const mapUrl=getOpenStreetMapUrl(hangout.osm_type,hangout.osm_id,hangout.lat,hangout.lon)
   const pinLabel=pinState==='checking'?'Checking…'
     :pinState==='unavailable'?'Unavailable'
       :pinState==='limit'?'Limit reached'

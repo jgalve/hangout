@@ -1,6 +1,6 @@
 # HangOut Developer Handoff
 
-Last updated: 11 November 2026
+Last updated: 1 December 2026
 
 ## 1. Product summary
 
@@ -43,9 +43,10 @@ Set these variables in `.env.local`:
 ```text
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
+VITE_GEOAPIFY_API_KEY=YOUR_RESTRICTED_GEOAPIFY_KEY
 ```
 
-Never use a Supabase service-role key in the browser application.
+Restrict the Geoapify browser key to the app's local and deployed origins and only the APIs it uses. Vite embeds `VITE_*` values into the public frontend, so this key is not a server secret. Never use a Supabase service-role key in the browser application.
 
 ## 3. Database migration order
 
@@ -69,6 +70,13 @@ Run the SQL files in this order:
 16. `supabase/migrations/016_hangout_personality_one_word.sql`
 17. `supabase/migrations/017_custom_hangout_personality.sql`
 18. `supabase/migrations/018_manual_identity_verification.sql`
+19. `supabase/migrations/019_multiple_custom_hangout_personalities.sql`
+20. `supabase/migrations/020_match_only_social_profiles.sql`
+21. `supabase/migrations/021_discover_hangout_rankings.sql`
+22. `supabase/migrations/022_match_profile_view.sql`
+23. `supabase/migrations/023_featured_hangout.sql`
+24. `supabase/migrations/024_featured_hangout_place_link.sql`
+25. `supabase/migrations/025_geoapify_place_identity.sql`
 
 `001_initial.sql` creates:
 
@@ -136,7 +144,7 @@ Migration 003 replaces the original `profile_places` insert policy, whose row-co
 | `src/lib/supabase.ts` | Supabase browser client and environment validation |
 | `src/components/Auth.tsx` | Email/social sign-up and login, social-account completion, and auth messages |
 | `src/components/ProfileEditor.tsx` | Profile fields, primary dating intention, interest tags, and required/optional photo uploads |
-| `src/components/Places.tsx` | Nominatim search and up to five persisted places |
+| `src/components/Places.tsx` | Geoapify search and up to five persisted places |
 | `src/components/Discovery.tsx` | Candidate loading and like/pass actions |
 | `src/components/MatchesChat.tsx` | Match list, message history, Realtime subscription, block and report |
 | `src/components/Meetup.tsx` | Meetup creation and accept/decline actions |
@@ -154,7 +162,7 @@ Migration 003 replaces the original `profile_places` insert policy, whose row-co
 
 ### Places
 
-- `places` stores normalized OpenStreetMap identifiers and coordinates.
+- `places` stores provider-scoped place identifiers, optional legacy OpenStreetMap identifiers, and coordinates.
 - `profile_places` links users to up to five places.
 - Coordinates must not be returned to other users through discovery or match APIs.
 - Current place-write policies are acceptable only for a closed development environment. Restrict canonical writes through an Edge Function before production.
@@ -203,9 +211,9 @@ Migration 007 replaces direct client updates with database functions that valida
 
 Migration 007 replaces the caller-supplied-user helper with a block-aware helper and denies new message and meetup access after either participant blocks the other. The migration and pgTAP suite still require local database execution before deployment.
 
-### Public place search
+### Place search provider
 
-`Places.tsx` calls public Nominatim directly. This is suitable for low-volume development only. For beta, use a supported provider such as Mapbox Search, Google Places, or HERE, or proxy and cache requests through a Supabase Edge Function.
+`Places.tsx` uses Geoapify Geocoding and Reverse Geocoding in both local and deployed environments. The restricted browser key is `VITE_GEOAPIFY_API_KEY`; allow only the app's local and deployed origins and the required APIs. The key is public in the built client and must not be treated as a server secret. New Geoapify results use provider-scoped IDs; legacy OSM IDs remain optional and are retained for existing map links. Monitor the daily quota and add caching or a protected proxy if beta traffic requires it.
 
 ### Browser dialogs
 
@@ -264,7 +272,7 @@ Recommended npm scripts after tooling is added:
 6. Add per-account and per-IP rate limits through Edge Functions or gateway controls.
 7. Add profile-photo Storage policy tests, moderation, and trusted server-side image processing; current client-side uploads and public bucket are basic beta-only implementation.
 8. Add password reset, account deletion, and data export.
-9. Add production geocoding and caching.
+9. Monitor Geoapify usage and add geocoding caching or server-side rate limits if beta traffic requires them.
 10. Add Playwright end-to-end tests and GitHub Actions.
 
 ## 10. Product decisions still required

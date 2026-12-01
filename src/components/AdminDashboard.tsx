@@ -5,7 +5,7 @@ import type {FeaturedHangout} from './FeaturedHangoutCard'
 
 type AdminRole='admin'|'moderator'
 type DashboardTab='overview'|'users'|'reports'|'verification'|'featured'
-type FeaturedPlace={id:string;name:string;display_name:string;osm_type:string;osm_id:string}
+type FeaturedPlace={id:string;name:string;display_name:string;osm_type:string|null;osm_id:string|null;lat:number;lon:number}
 type Stats={
   total_users:number
   enabled_users:number
@@ -64,6 +64,8 @@ const emptyFeaturedHangout:FeaturedHangout={
   place_id:null,
   osm_type:null,
   osm_id:null,
+  lat:null,
+  lon:null,
   venue_name:'',
   promo_title:'',
   promo_description:'',
@@ -191,7 +193,7 @@ export function AdminDashboard({role}:{role:AdminRole}){
       return
     }
     const {data:place,error:placeError}=await supabase!.from('places')
-      .select('id,name,display_name,osm_type,osm_id')
+      .select('id,name,display_name,osm_type,osm_id,lat,lon')
       .eq('id',featured.place_id)
       .maybeSingle()
     if(placeError)throw new Error(placeError.message)
@@ -212,7 +214,7 @@ export function AdminDashboard({role}:{role:AdminRole}){
     setFeaturedPlaceLoading(true)
     try{
       const {data,error:searchError}=await supabase!.from('places')
-        .select('id,name,display_name,osm_type,osm_id')
+        .select('id,name,display_name,osm_type,osm_id,lat,lon')
         .ilike('name',`%${query}%`)
         .order('name')
         .limit(10)
@@ -236,6 +238,8 @@ export function AdminDashboard({role}:{role:AdminRole}){
       place_id:place.id,
       osm_type:place.osm_type,
       osm_id:place.osm_id,
+      lat:place.lat,
+      lon:place.lon,
       venue_name:place.name,
     }))
   }
@@ -527,7 +531,7 @@ export function AdminDashboard({role}:{role:AdminRole}){
   }
 
   const selectedFeaturedPlaceMapUrl=selectedFeaturedPlace
-    ?getOpenStreetMapUrl(selectedFeaturedPlace.osm_type,selectedFeaturedPlace.osm_id)
+    ?getOpenStreetMapUrl(selectedFeaturedPlace.osm_type,selectedFeaturedPlace.osm_id,selectedFeaturedPlace.lat,selectedFeaturedPlace.lon)
     :null
 
   return <section className="admin-dashboard" aria-labelledby="admin-title">
@@ -582,7 +586,7 @@ export function AdminDashboard({role}:{role:AdminRole}){
                 setFeaturedPlaceError('')
                 if(value!==selectedFeaturedPlace?.name){
                   setSelectedFeaturedPlace(null)
-                  setFeaturedDraft(current=>({...current,place_id:null,osm_type:null,osm_id:null}))
+                  setFeaturedDraft(current=>({...current,place_id:null,osm_type:null,osm_id:null,lat:null,lon:null}))
                 }
               }}
               onKeyDown={event=>{
