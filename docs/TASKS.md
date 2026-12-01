@@ -98,6 +98,20 @@ Use this lightweight template per feature.
 - Developer notes: The profile dialog is shared with Discover. The new RPC returns only mutual shared-place stories and is separate from the match-only social-link RPC.
 - QA results: `npm run build` and `git diff --check` passed. `npm run test:db` could not connect because local Postgres at `127.0.0.1:54322` is unavailable; migration 022 and its authorization tests remain unverified.
 
+## Feature: Unmatch and fresh rematch
+- Status: In QA
+- Goal: Let either participant end an active match without deleting safety history and allow a later fresh mutual match.
+- Acceptance criteria:
+  - [x] Unmatching is participant-authorized, ends the active match, hides old chat/meetup access, and retains message, meetup, and report evidence.
+  - [x] Clear both swipe decisions for rediscovery; a later mutual like creates a distinct match and chat.
+  - [x] Serialize message/meetup writes with unmatching and close the other participant's active chat in real time.
+  - [x] Add a confirmed Unmatch chat action, focused pgTAP coverage, and UX-flow documentation.
+  - [x] Run the rollback-wrapped unmatch pgTAP test against the linked Supabase project.
+- Files: `src/components/MatchesChat.tsx`, `supabase/migrations/027_unmatch_and_fresh_rematch.sql`, `supabase/tests/database/unmatch.test.sql`, `docs/UX-FLOWS.md`
+- Developer notes: Migration 027 was applied to the linked project manually. After the user confirmed application, its remote migration-history entry was repaired without re-running the SQL.
+- QA results: `npm run build` and `git diff --check` passed. The rollback-wrapped remote pgTAP run completed with exit code 0 and final assertion `ok 23`; a read-only check confirmed no test fixtures remained. Review identified and the implementation addressed concurrent message/meetup writes and stale remote chat state.
+- Unresolved items: The full database suite remains unverified; prior direct remote runs found failures in other database test files.
+
 ## Feature: Discover popular and trending hangouts
 - Status: In QA
 - Goal: Show the five most-pinned places and five places with the most new pins in the last seven days at the top of Discover.

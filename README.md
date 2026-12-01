@@ -99,7 +99,8 @@ hangout-development-package/
     ├── 023_featured_hangout.sql
     ├── 024_featured_hangout_place_link.sql
     ├── 025_geoapify_place_identity.sql
-    └── 026_geoapify_legacy_place_ids.sql
+    ├── 026_geoapify_legacy_place_ids.sql
+    └── 027_unmatch_and_fresh_rematch.sql
 ```
 
 # Combined development phases

@@ -85,6 +85,18 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     }
   }
 
+  function clearActiveMatch(){
+    profileRequest.current+=1
+    setActive(null)
+    setMessages([])
+    setMessagesLoading(false)
+    setMessagesLoadedFor(null)
+    setOpeningLines([])
+    setMatchProfile(null)
+    setMatchProfileLoading(false)
+    setMatchProfileError('')
+  }
+
   useEffect(()=>{loadMatches()},[refreshKey])
 
   useEffect(()=>{
@@ -125,6 +137,13 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
         setMessages(current=>current.some(message=>message.id===(payload.new as Message).id)
           ?current
           :[...current,payload.new as Message])
+      })
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'matches',filter:`id=eq.${active.id}`},payload=>{
+        const endedMatch=payload.new as {ended_at:string|null}
+        if(!endedMatch.ended_at)return
+        setMsg(`${active!.other_first_name} ended this match.`)
+        clearActiveMatch()
+        void loadMatches()
       })
       .subscribe()
     return ()=>{
@@ -257,6 +276,24 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     await loadMatches()
   }
 
+  async function unmatch(){
+    if(!active||!confirm(
+      `Unmatch ${active.other_first_name}? This ends your chat and meetup access. Message history is retained for safety records. You may see each other in Discover and match again later with a fresh chat.`
+    ))return
+    const formerMatch=active
+    setBusy(true)
+    const {error}=await supabase!.rpc('unmatch',{match_uuid:formerMatch.id})
+    setBusy(false)
+    if(error){
+      setMsg(error.message)
+      return
+    }
+    setMsg(`You unmatched ${formerMatch.other_first_name}. You may see each other in Discover again.`)
+    clearActiveMatch()
+    setReporting(false)
+    await loadMatches()
+  }
+
   return <section className="panel matches">
     <h2>Matches & chat</h2>
     <div className="match-layout">
@@ -301,6 +338,7 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
           </button>
           <button type="button" onClick={()=>setReporting(true)} disabled={busy}>Report</button>
           <button type="button" onClick={block} disabled={busy}>Block</button>
+          <button type="button" onClick={unmatch} disabled={busy}>Unmatch</button>
         </div>
       </div>
       <div className="log" role="log" aria-live="polite">
