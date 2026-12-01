@@ -2,9 +2,11 @@ import {FormEvent,useEffect,useState} from 'react'
 import type {User} from '@supabase/supabase-js'
 import {LogIn} from 'lucide-react'
 import {supabase} from '../lib/supabase'
+import {TurnstileCaptcha} from './TurnstileCaptcha'
 
 type AuthMode='signup'|'login'
 type SocialProvider='google'|'facebook'
+const turnstileSiteKey=import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()||''
 
 function getCallbackErrorMessage(){
   const query=new URLSearchParams(location.search)
@@ -36,12 +38,23 @@ export function Auth({initialMode='signup'}:{initialMode?:AuthMode}){
   const [busyProvider,setBusyProvider]=useState<SocialProvider|null>(null)
   const [msg,setMsg]=useState('')
   const [email,setEmail]=useState('')
+  const [captchaToken,setCaptchaToken]=useState('')
+  const [captchaResetKey,setCaptchaResetKey]=useState(0)
 
-  useEffect(()=>setMode(initialMode),[initialMode])
+  useEffect(()=>{
+    setMode(initialMode)
+    setCaptchaToken('')
+    setCaptchaResetKey(key=>key+1)
+  },[initialMode])
 
   useEffect(()=>{
     setMsg(getCallbackErrorMessage())
   },[])
+
+  function resetCaptcha(){
+    setCaptchaToken('')
+    setCaptchaResetKey(key=>key+1)
+  }
 
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
@@ -58,16 +71,21 @@ export function Auth({initialMode='signup'}:{initialMode?:AuthMode}){
       setMsg('Enter your first name and confirm you are at least 18.')
       return
     }
+    if(turnstileSiteKey&&!captchaToken){
+      setMsg('Complete the security check before continuing.')
+      return
+    }
 
     setBusy(true)
     setMsg('')
+    const token=turnstileSiteKey?captchaToken:undefined
     try{
       const result=mode==='signup'
         ?await supabase.auth.signUp({email,password,options:{data:{
           first_name:firstName,
           adult_confirmed_at:new Date().toISOString(),
-        }}})
-        :await supabase.auth.signInWithPassword({email,password})
+        },captchaToken:token}})
+        :await supabase.auth.signInWithPassword({email,password,options:{captchaToken:token}})
       setMsg(result.error
         ?result.error.message
         :mode==='signup'?'Check your email to verify your account.':'Signed in.')
@@ -75,6 +93,7 @@ export function Auth({initialMode='signup'}:{initialMode?:AuthMode}){
       setMsg(error instanceof Error?error.message:'Unable to authenticate. Try again.')
     }finally{
       setBusy(false)
+      resetCaptcha()
     }
   }
 
@@ -87,19 +106,28 @@ export function Auth({initialMode='signup'}:{initialMode?:AuthMode}){
 
     const form=new FormData(event.currentTarget)
     const requestedEmail=String(form.get('email')||'').trim()
+    if(turnstileSiteKey&&!captchaToken){
+      setMsg('Complete the security check before continuing.')
+      return
+    }
     setBusy(true)
     setMsg('')
+    const token=turnstileSiteKey?captchaToken:undefined
     try{
       const {error}=await supabase.auth.resetPasswordForEmail(requestedEmail,{
         redirectTo:`${window.location.origin}/?authMode=login`,
+        captchaToken:token,
       })
       if(error)throw error
       setEmail(requestedEmail)
       setResetView('sent')
-    }catch{
-      setMsg('We could not send reset instructions. Check the email address and try again later.')
+    }catch(error){
+      setMsg(error instanceof Error&&error.message.toLowerCase().includes('captcha')
+        ?'The security check failed. Please complete it and try again.'
+        :'We could not send reset instructions. Check the email address and try again later.')
     }finally{
       setBusy(false)
+      resetCaptcha()
     }
   }
 
@@ -132,6 +160,7 @@ export function Auth({initialMode='signup'}:{initialMode?:AuthMode}){
     setMode(nextMode)
     setResetView('none')
     setMsg('')
+    resetCaptcha()
     location.hash=`#${nextMode}`
   }
 
@@ -152,8 +181,9 @@ export function Auth({initialMode='signup'}:{initialMode?:AuthMode}){
           {mode==='signup'&&<label>First name<input name="first" autoComplete="given-name" maxLength={50} required/></label>}
           <label>Email<input name="email" type="email" autoComplete="email" value={email} onChange={event=>setEmail(event.target.value)} required/></label>
           <label>Password<input name="password" type="password" minLength={8} autoComplete={mode==='signup'?'new-password':'current-password'} required/></label>
-          {mode==='login'&&<button type="button" className="auth-link" onClick={()=>{setResetView('request');setMsg('')}} disabled={busy}>Forgot your password?</button>}
+          {mode==='login'&&<button type="button" className="auth-link" onClick={()=>{setResetView('request');setMsg('');resetCaptcha()}} disabled={busy}>Forgot your password?</button>}
           {mode==='signup'&&<label className="check"><input name="adult" type="checkbox"/> <span>I confirm I am at least 18 and accept the Terms, <a href="/privacy-policy.html" target="_blank" rel="noreferrer">Privacy Policy</a> and Community Guidelines.</span></label>}
+          <TurnstileCaptcha siteKey={turnstileSiteKey} resetKey={captchaResetKey} onTokenChange={setCaptchaToken} onRetry={resetCaptcha}/>
           <button className="primary" disabled={busy}>{busy&&!busyProvider?'Please wait…':mode==='signup'?'Create account':'Log in'}</button>
           <p className="status" role="status">{msg}</p>
         </form>
@@ -175,6 +205,7 @@ export function Auth({initialMode='signup'}:{initialMode?:AuthMode}){
         <p>Enter the email address for your account and we will send a reset link if it is registered.</p>
         <form onSubmit={requestPasswordReset}>
           <label>Email<input name="email" type="email" autoComplete="email" value={email} onChange={event=>setEmail(event.target.value)} required/></label>
+          <TurnstileCaptcha siteKey={turnstileSiteKey} resetKey={captchaResetKey} onTokenChange={setCaptchaToken} onRetry={resetCaptcha}/>
           <button className="primary" disabled={busy}>{busy?'Sending…':'Send reset link'}</button>
           <button type="button" className="auth-link" onClick={()=>changeMode('login')} disabled={busy}>Back to log in</button>
           <p className="status" role="status">{msg}</p>

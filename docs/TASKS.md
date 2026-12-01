@@ -65,6 +65,20 @@ Use this lightweight template per feature.
 - Reviewer findings:
 - Unresolved items:
 
+## Feature: Turnstile CAPTCHA for email authentication
+- Status: App integration complete; Cloudflare and Supabase configuration pending
+- Goal: Protect email sign-up, password login, and password reset with Cloudflare Turnstile and Supabase Auth CAPTCHA verification.
+- Acceptance criteria:
+  - [x] Add managed, interaction-only Turnstile widgets and submit their single-use tokens with email sign-up, password login, and password-reset requests.
+  - [x] Reset token/widget state after each attempt and report challenge loading, expiration, and verification errors accessibly.
+  - [x] Document the public site-key and private Supabase secret-key setup without exposing secrets.
+  - [x] Keep Google and Facebook OAuth unchanged because the installed Supabase OAuth method does not accept CAPTCHA tokens; this limitation is documented.
+  - [ ] Configure the Turnstile widget site key for each app environment and enable Turnstile CAPTCHA with its secret in Supabase Auth.
+  - [ ] Verify signup, login, reset, challenge expiry, and widget-load error paths against a configured environment.
+- Files: `src/components/Auth.tsx`, `src/components/TurnstileCaptcha.tsx`, `src/styles.css`, `.env.example`, `README.md`, `docs/UX-FLOWS.md`
+- Developer notes: No secret keys or hosted Supabase settings were changed. Auth endpoints remain dependent on the existing Supabase default rate limits; per-account likes/messages limits are a separate feature.
+- QA results: `npm run build` and `git diff --check` passed. Live token verification remains pending until the site key and Supabase CAPTCHA secret are configured.
+
 ## Feature: Multiple custom HangOut personalities
 - Status: In QA
 - Goal: Allow up to three comma-separated custom one-word personalities and show each separately in Discover.

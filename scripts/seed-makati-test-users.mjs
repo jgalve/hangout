@@ -23,6 +23,18 @@ function avatarDataUrl(name,color){
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }
 
+async function findGeoapifyPlace(supabase,osmId,name){
+  const {data,error}=await supabase.from('places')
+    .select('id')
+    .eq('provider','geoapify')
+    .eq('osm_type','way')
+    .eq('osm_id',osmId)
+    .maybeSingle()
+  if(error)throw new Error(`Could not find ${name} in the Geoapify place catalog. ${error.message}`)
+  if(!data)throw new Error(`Could not find ${name} in the Geoapify place catalog; apply migrations through 026 first.`)
+  return data
+}
+
 async function main(){
   const config=parseEnv(await readFile('.env.seed.local','utf8'))
   if(config.SEED_TARGET!=='development'){
@@ -40,18 +52,17 @@ async function main(){
     .select('interests,hangout_personality,additional_photo_urls,photo_url').limit(0)
   if(schemaError)throw new Error(`Profile schema is not ready; apply migrations through 014 first. ${schemaError.message}`)
 
+  const {error:placeSchemaError}=await supabase.from('places')
+    .select('provider,provider_place_id').limit(0)
+  if(placeSchemaError)throw new Error(`Geoapify place schema is not ready; apply migrations through 025 first. ${placeSchemaError.message}`)
+
   const {data:bucket,error:bucketError}=await supabase.storage.getBucket('profile-photos')
   if(bucketError||!bucket)throw new Error('The profile-photos bucket is missing; apply migrations through 006 first.')
 
-  const {data:place,error:placeError}=await supabase.from('places').upsert({
-    osm_type:'way',
-    osm_id:'777918857',
-    name:'Ayala Triangle Gardens',
-    display_name:'Ayala Triangle Gardens, Bel-Air, District I, Makati, Southern Manila District, Metro Manila, 1226, Philippines',
-    lat:14.5556473,
-    lon:121.0239225,
-  },{onConflict:'osm_type,osm_id'}).select('id').single()
-  if(placeError)throw new Error(`Could not create the Makati test place. ${placeError.message}`)
+  const seedPlaces=[
+    await findGeoapifyPlace(supabase,'777918857','Ayala Triangle Gardens'),
+    await findGeoapifyPlace(supabase,'25068787','Festival Alabang'),
+  ]
 
   const seeds=[
     {name:'Test Alex',email:'hangout-seed-01@example.com',bio:'Test profile: coffee walks and weekend markets.',interests:['Coffee','Markets'],hangout_personality:['Coffee','Explore','Markets'],color:'#e8b95b',birth_date:'1996-04-12'},
@@ -90,26 +101,29 @@ async function main(){
     },{onConflict:'id'})
     if(profileError)throw new Error(`Could not seed profile for ${seed.email}. ${profileError.message}`)
 
-    const {data:existingPin,error:pinReadError}=await supabase.from('profile_places')
-      .select('place_id,position').eq('profile_id',user.id).maybeSingle()
+    const {data:existingPins,error:pinReadError}=await supabase.from('profile_places')
+      .select('place_id,position').eq('profile_id',user.id)
     if(pinReadError)throw new Error(`Could not check places for ${seed.email}. ${pinReadError.message}`)
-    if(!existingPin){
-      const {error:pinError}=await supabase.from('profile_places').insert({
+    const pinnedPlaceIds=new Set(existingPins.map(pin=>pin.place_id))
+    const usedPositions=new Set(existingPins.map(pin=>Number(pin.position)))
+    const missingPlaces=seedPlaces.filter(place=>!pinnedPlaceIds.has(place.id))
+    const availablePositions=[1,2,3,4,5].filter(position=>!usedPositions.has(position))
+    if(availablePositions.length<missingPlaces.length){
+      throw new Error(`Cannot pin both shared test places for ${seed.email}; all five place slots are already used.`)
+    }
+    if(missingPlaces.length){
+      const {error:pinError}=await supabase.from('profile_places').insert(missingPlaces.map((place,index)=>({
         profile_id:user.id,
         place_id:place.id,
-        position:1,
-      })
-      if(pinError)throw new Error(`Could not pin Ayala Triangle Gardens for ${seed.email}. ${pinError.message}`)
-    }else if(existingPin.place_id!==place.id){
-      const {error:pinError}=await supabase.from('profile_places').update({place_id:place.id,position:1})
-        .eq('profile_id',user.id).eq('place_id',existingPin.place_id)
-      if(pinError)throw new Error(`Could not update the Makati pin for ${seed.email}. ${pinError.message}`)
+        position:availablePositions[index],
+      })))
+      if(pinError)throw new Error(`Could not pin a shared test place for ${seed.email}. ${pinError.message}`)
     }
 
     console.log(`Seeded ${seed.name} (${seed.email})`)
   }
 
-  console.log('Done. Five development test profiles share Ayala Triangle Gardens in Makati.')
+  console.log('Done. Five development test profiles share Ayala Triangle Gardens and Festival Alabang.')
   console.log('These accounts have random passwords that were not saved or printed; they are for discovery test data, not sign-in.')
 }
 

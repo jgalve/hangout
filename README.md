@@ -304,9 +304,11 @@ Configure `.env.local`:
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
 VITE_GEOAPIFY_API_KEY=YOUR_RESTRICTED_GEOAPIFY_KEY
+VITE_TURNSTILE_SITE_KEY=YOUR_CLOUDFLARE_TURNSTILE_SITE_KEY
 ```
 
 Restrict the Geoapify key to the app's local and deployed origins and only the APIs the app uses. Vite embeds `VITE_*` values into the public frontend, so this is a browser key, not a server secret.
+The Turnstile site key is also public. Never put the Turnstile secret key in a `VITE_*` variable or in the repository.
 
 Run:
 
@@ -369,11 +371,11 @@ Migration 022 adds a match-authorized RPC to reopen a match's profile in chat. I
 
 ### Seed Makati discovery profiles
 
-After applying migrations through `006`, create five synthetic development accounts that share Ayala Triangle Gardens:
+After applying migrations through `026`, create five synthetic development accounts that share Ayala Triangle Gardens and Festival Alabang:
 
 1. Create `.env.seed.local` with `SEED_TARGET=development`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. Use the development project's service-role key only in this ignored, server-side file; never use a `VITE_` variable or commit/share the key.
 2. Run `npm run seed:makati`.
-3. Pin Ayala Triangle Gardens to your own profile to see the seed accounts in Discover.
+3. Pin either shared place to your own profile to see the seed accounts in Discover.
 
 The script is idempotent and uses synthetic avatar illustrations rather than real people's photos. Generated account passwords are not saved or printed; the accounts are for discovery test data, not sign-in. Remove the `hangout-seed-01@example.com` through `hangout-seed-05@example.com` Auth users from the development project when finished.
 
@@ -383,6 +385,15 @@ Configure Supabase Auth:
 - Add `http://localhost:5173` and the return URLs `http://localhost:5173/?authMode=signup` and `http://localhost:5173/?authMode=login` to the redirect URL allowlist. Password reset uses the login return URL. Add the equivalent deployed URLs.
 - Keep email confirmation enabled for realistic tests.
 - Never place a service-role key, database password, or secret provider credential in `VITE_*` variables.
+
+To enable Turnstile CAPTCHA for email sign-up, password sign-in, and password reset:
+
+1. Create a Cloudflare Turnstile widget and allow the local and deployed hostnames.
+2. Set its public site key as `VITE_TURNSTILE_SITE_KEY` in `.env.local` and in each Cloudflare Pages build environment. Rebuild or redeploy after changing it.
+3. In Supabase **Authentication → Bot and Abuse Protection**, enable CAPTCHA, choose Cloudflare Turnstile, and enter the Turnstile secret key. Keep that secret in Supabase only.
+4. CAPTCHA uses Turnstile's managed, interaction-only appearance; the app sends each one-time token to Supabase and resets the widget after an attempt. If CAPTCHA is enabled in Supabase, configure the site key for every app environment.
+
+Google and Facebook OAuth sign-in remain unchanged; the installed Supabase OAuth method does not accept a CAPTCHA token.
 
 To enable Google and Facebook sign-in:
 
@@ -401,6 +412,7 @@ For the Vite frontend hosted on Cloudflare Pages:
 
 - Set the build command to `npm run build` and the build output directory to `dist`.
 - Set `VITE_SUPABASE_URL` to the Supabase project URL and `VITE_SUPABASE_PUBLISHABLE_KEY` to its publishable (or legacy anon) key in Cloudflare's Production and Preview build variables as needed. Vite embeds `VITE_*` values into the public frontend at build time; redeploy after changing them.
+- Set `VITE_TURNSTILE_SITE_KEY` to the public site key in each Cloudflare Pages build environment where Supabase CAPTCHA is enabled.
 - Never add a Supabase service-role key, database password, or OAuth client secret to `VITE_*` variables or the browser bundle.
 - In Supabase **Authentication → URL Configuration**, set the Site URL to `https://your-domain` and allowlist `https://your-domain/?authMode=signup` and `https://your-domain/?authMode=login`. Add any actual `www` or Cloudflare preview origins used by the app.
 - For Google and Facebook login, configure the OAuth app's callback URL using the callback displayed in Supabase Auth provider settings (commonly `https://<project-ref>.supabase.co/auth/v1/callback`). This provider callback is separate from the app return URLs allowlisted in Supabase.

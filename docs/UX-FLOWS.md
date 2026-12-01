@@ -10,9 +10,15 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 - Choose Google or Facebook from either the sign-up or log-in screen and return to HangOut through the configured Supabase Auth redirect.
 - A social account without a first name or recorded 18+ confirmation must complete account setup before accessing the app. Existing email/password registration and login remain available.
 - Show provider cancellation/configuration errors on the auth screen. Do not silently link accounts by matching email addresses in app code.
+- Social OAuth currently remains outside the Turnstile token flow because the installed Supabase OAuth method does not accept a CAPTCHA token.
+
+### Sign up or log in with email
+- When a Turnstile site key is configured, use Cloudflare's managed interaction-only widget for email sign-up and password login. Require a completed, unexpired token and send it to Supabase with the auth request.
+- Reset the widget after every attempt. If the widget cannot load or the token expires, show an accessible error and require a fresh verification.
 
 ### Reset a forgotten password
 - From Log in, choose **Forgot your password?**, enter an email address, and request a reset link. Always use the same confirmation whether or not an account exists for the address.
+- When a Turnstile site key is configured, require a fresh Turnstile token and send it with the password-reset request.
 - Supabase sends the reset email and returns the user to the configured HangOut login URL. A valid recovery session shows a form to enter and confirm a new password of at least eight characters.
 - Show loading, validation, expired-link, and update errors accessibly. After a successful update, let the user continue into HangOut. Never log or expose password values.
 

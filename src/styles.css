@@ -345,6 +345,21 @@ textarea {
   min-height: 1.5rem;
   color: var(--color-danger-strong);
 }
+.turnstile-captcha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: .5rem 0;
+}
+.turnstile-captcha-status {
+  max-width: 100%;
+  margin: .25rem 0;
+  color: var(--color-danger-strong);
+  font-size: .9rem;
+  text-align: center;
+}
 .status-success {
   color: var(--color-secondary-strong);
 }
