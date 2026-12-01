@@ -21,13 +21,9 @@ function normalizeResult(value:unknown):GeoapifyPlace{
   const raw=dataSource&&isRecord(dataSource.raw)?dataSource.raw:null
   const rawOsmType=raw&&typeof raw.osm_type==='string'?raw.osm_type:null
   const rawOsmId=raw&&(typeof raw.osm_id==='string'||typeof raw.osm_id==='number')?String(raw.osm_id):null
-  let provider:GeoapifyPlace['provider']='geoapify'
-  let providerPlaceId=placeId
   let osmType:string|null=null
   let osmId:string|null=null
   if(dataSource?.sourcename==='openstreetmap'&&rawOsmType&&rawOsmId&&/^(node|way|relation)$/.test(rawOsmType)&&/^\d+$/.test(rawOsmId)){
-    provider='openstreetmap'
-    providerPlaceId=`osm:${rawOsmType}:${rawOsmId}`
     osmType=rawOsmType
     osmId=rawOsmId
   }
@@ -35,8 +31,8 @@ function normalizeResult(value:unknown):GeoapifyPlace{
   const resultName=typeof value.name==='string'?value.name.trim():''
 
   return {
-    provider,
-    provider_place_id:providerPlaceId,
+    provider:'geoapify',
+    provider_place_id:placeId,
     osm_type:osmType,
     osm_id:osmId,
     name:resultName||firstLine||displayName.split(',')[0].trim(),

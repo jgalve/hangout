@@ -77,6 +77,7 @@ Run the SQL files in this order:
 23. `supabase/migrations/023_featured_hangout.sql`
 24. `supabase/migrations/024_featured_hangout_place_link.sql`
 25. `supabase/migrations/025_geoapify_place_identity.sql`
+26. `supabase/migrations/026_geoapify_legacy_place_ids.sql`
 
 `001_initial.sql` creates:
 
@@ -213,7 +214,7 @@ Migration 007 replaces the caller-supplied-user helper with a block-aware helper
 
 ### Place search provider
 
-`Places.tsx` uses Geoapify Geocoding and Reverse Geocoding in both local and deployed environments. The restricted browser key is `VITE_GEOAPIFY_API_KEY`; allow only the app's local and deployed origins and the required APIs. The key is public in the built client and must not be treated as a server secret. New Geoapify results use provider-scoped IDs; legacy OSM IDs remain optional and are retained for existing map links. Monitor the daily quota and add caching or a protected proxy if beta traffic requires it.
+`Places.tsx` uses Geoapify Geocoding and Reverse Geocoding in both local and deployed environments. The restricted browser key is `VITE_GEOAPIFY_API_KEY`; allow only the app's local and deployed origins and the required APIs. The key is public in the built client and must not be treated as a server secret. Every new result uses Geoapify's provider-scoped `place_id`; valid raw OSM identifiers remain optional metadata for existing map links. Migration 026 maps the known legacy OSM place identities to Geoapify IDs and merges duplicates while preserving references and OSM metadata. Monitor the daily quota and add caching or a protected proxy if beta traffic requires it.
 
 ### Browser dialogs
 

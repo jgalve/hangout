@@ -98,7 +98,8 @@ hangout-development-package/
     ├── 022_match_profile_view.sql
     ├── 023_featured_hangout.sql
     ├── 024_featured_hangout_place_link.sql
-    └── 025_geoapify_place_identity.sql
+    ├── 025_geoapify_place_identity.sql
+    └── 026_geoapify_legacy_place_ids.sql
 ```
 
 # Combined development phases
@@ -201,9 +202,9 @@ Workstreams:
 7. Session revocation, data export, and account deletion
 8. ESLint, Prettier, Vitest, React Testing Library, Playwright, Supabase CLI, pgTAP, GitHub Actions, and Sentry
 
-The initial baseline uses migrations `001` through `006`; current migrations extend through `025`. Apply migrations in numeric order and do not reuse migration filenames.
+The initial baseline uses migrations `001` through `006`; current migrations extend through `026`. Apply migrations in numeric order and do not reuse migration filenames.
 
-Migration `025_geoapify_place_identity.sql` adds provider-scoped place IDs while preserving legacy OSM IDs.
+Migration `025_geoapify_place_identity.sql` adds provider-scoped place IDs while preserving legacy OSM IDs. Migration `026_geoapify_legacy_place_ids.sql` resolves the existing known OSM identities to Geoapify place IDs, retaining OSM metadata and merging duplicate rows while preserving their references.
 
 First tickets:
 
@@ -212,7 +213,7 @@ First tickets:
 - `DB-303`: validated meetup-transition RPCs
 - `TEST-304`: Supabase CLI and pgTAP RLS test foundation
 
-The migration and client integration for these tickets are implemented. `npm install` installs the project-scoped Supabase CLI. Install and start Docker Desktop, start a disposable local stack with `npm run db:start`, and run `npm run test:db` to execute all database suites before applying migrations 007–025 to a hosted project. The tests require Docker to be running.
+The migration and client integration for these tickets are implemented. `npm install` installs the project-scoped Supabase CLI. Install and start Docker Desktop, start a disposable local stack with `npm run db:start`, and run `npm run test:db` to execute all database suites before applying migrations 007–026 to a hosted project. The tests require Docker to be running.
 
 **Acceptance gate:** a trained moderator can investigate and action a report without direct database access; blocked interactions are denied by the database; sensitive actions are audited; automated security tests pass.
 

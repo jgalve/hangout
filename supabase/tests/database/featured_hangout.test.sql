@@ -82,13 +82,13 @@ select extensions.is(
 );
 select extensions.is(
   (select provider from public.places where osm_type = 'way' and osm_id = '32978383'),
-  'openstreetmap',
-  'existing OSM places retain their provider identity'
+  'geoapify',
+  'legacy OSM places use the Geoapify provider identity'
 );
 select extensions.is(
   (select provider_place_id from public.places where osm_type = 'way' and osm_id = '32978383'),
-  'osm:way:32978383',
-  'existing OSM places receive a provider-scoped identity'
+  '5118e87f5edd3e5e4059e35fbaff7e0b2d40f00102f901cf35f70100000000c00201920317536f6c61697265205265736f7274202620436173696e6f',
+  'legacy OSM places receive the Geoapify place ID'
 );
 select extensions.ok(
   (select lat is not null and lat = (
