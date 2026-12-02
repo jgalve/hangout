@@ -799,7 +799,7 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
               onChange={event=>setVerificationConsent(event.target.checked)}
               disabled={verificationBusy}
             />
-            I understand that HangOut admins and moderators will review this ID, the image will be deleted after a decision, and approval adds a public Verified badge.
+            <small>I understand that HangOut admins and moderators will review this ID, the image will be deleted after a decision, and approval adds a public Verified badge.</small>
           </label>
           <button
             type="button"

@@ -245,10 +245,6 @@ h3 {
   text-align: left;
   text-decoration: underline;
 }
-.auth-link:focus-visible {
-  outline: 2px solid var(--color-secondary-strong);
-  outline-offset: 2px;
-}
 .oauth-buttons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -309,11 +305,12 @@ h3 {
    ========================================================================== */
 
 /* --- Form elements --- */
-
+p {font-size: 0.9rem; margin: 0;}
 label {
   display: block;
   font-weight: 700;
-  margin: 1rem 0;
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
 }
 input,
 textarea,
@@ -666,6 +663,19 @@ header button {
   background: transparent;
   text-decoration: underline;
   color: var(--color-danger-strong);
+}
+.discover-refresh {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  margin: 1.25rem auto .5rem;
+  padding: .5rem .85rem;
+}
+.discover-refresh-icon {
+  flex: 0 0 auto;
 }
 .location-link {
   display: inline-flex;
@@ -1149,8 +1159,7 @@ header button {
   color: var(--color-ink);
   text-align: left;
 }
-.admin-featured-place-results button:hover,
-.admin-featured-place-results button:focus-visible {
+.admin-featured-place-results button:hover {
   border-color: var(--color-secondary-strong);
 }
 .admin-featured-place-results small {
@@ -1232,10 +1241,6 @@ header button {
   background: var(--color-surface);
   box-shadow: 0 2px 8px rgba(35, 32, 28, .06);
 }
-.discover-filter:focus-within .discover-filter-control {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
-}
 .discover-filter-pin {
   flex: 0 0 18px;
   width: 18px;
@@ -1309,10 +1314,7 @@ header button {
 .share-icon {
   flex: 0 0 auto;
 }
-.discover-share-actions > :focus-visible {
-  outline: 2px solid var(--color-secondary-strong);
-  outline-offset: 2px;
-}
+.notNow {background-color: #ccc;}
 
 /* ==========================================================================
    13. Hangout rankings
@@ -1390,10 +1392,6 @@ header button {
   background-color: var(--color-secondary-strong);
   color: #fff;
   border-color: var(--color-secondary-strong);
-}
-.hangout-ranking-pin:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
 }
 .hangout-ranking-pin:disabled {
   cursor: not-allowed;
@@ -1579,10 +1577,6 @@ header button {
   border: 0;
   border-radius: inherit;
   background: transparent;
-}
-.candidate-open:focus-visible {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 3px;
 }
 .candidate > :not(.candidate-open):not(.actions) {
   pointer-events: none;
@@ -2127,10 +2121,6 @@ header button {
 .opening-lines button:hover:not(:disabled) {
   border-color: var(--color-secondary-strong);
   background: var(--color-secondary-soft);
-}
-.opening-lines button:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
 }
 .composer {
   display: flex;

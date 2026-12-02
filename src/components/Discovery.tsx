@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react'
+import {RefreshCw} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 import {pinProfilePlace} from '../lib/profilePlaces'
 import {getPersonalityLabels,ProfileDialog} from './ProfileDialog'
@@ -248,10 +249,13 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
             </div>
           </li>)}
         </ul>
-        <div className="actions"><button className="secondary" onClick={()=>swipe(person,'pass')}>Not now</button><button className="primary" onClick={()=>swipe(person,'like')}>Interested</button></div>
+        <div className="actions"><button className="secondary notNow" onClick={()=>swipe(person,'pass')}>Not now</button><button className="primary" onClick={()=>swipe(person,'like')}>Interested</button></div>
       </article>)}
     </div>:<p>No discoverable people in this list share this place. Choose another place or select “All places.”</p>:<p>{msg||'Loading candidates…'}</p>}
-    <button className="link" onClick={()=>{void load();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout()}}>Refresh candidates</button>
+    <button className="link discover-refresh" type="button" onClick={()=>{void load();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout()}}>
+      <RefreshCw className="discover-refresh-icon" size={18} aria-hidden="true"/>
+      Refresh candidates
+    </button>
     <p className="status">{msg}</p>
     <DiscoveryShare/>
     {selected&&<ProfileDialog person={selected} onClose={()=>setSelected(null)}/>}
