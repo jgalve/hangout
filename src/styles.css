@@ -938,6 +938,35 @@ header button {
   border-top: 1px solid var(--color-border);
   padding-top: 1rem;
 }
+.account-deletion {
+  display: grid;
+  gap: .75rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+  padding-top: 1rem;
+}
+.account-deletion h3,
+.account-deletion p {
+  margin: 0;
+}
+.account-deletion .danger-button {
+  justify-self: start;
+}
+.account-deletion-error {
+  color: var(--color-danger-strong);
+}
+.account-deletion-message {
+  color: var(--color-success-strong);
+}
+.account-deletion-pending {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+.account-deletion-pending h1,
+.account-deletion-pending p {
+  margin: 0;
+}
 .verification-list {
   list-style: none;
   margin: 1rem 0;
@@ -1999,6 +2028,19 @@ header button {
 }
 .chat-head button {
   min-height: 44px;
+}
+.message-history-control {
+  display: flex;
+  justify-content: center;
+  padding: .25rem 0;
+}
+.message-history-control button {
+  min-height: 44px;
+}
+.message-history-error {
+  margin: .25rem 0;
+  color: var(--color-danger-strong);
+  text-align: center;
 }
 .log {
   flex: 1;

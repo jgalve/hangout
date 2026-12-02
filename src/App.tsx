@@ -1,16 +1,16 @@
-import {useEffect,useState} from 'react'
+import {lazy,Suspense,useEffect,useState} from 'react'
 import type {Session} from '@supabase/supabase-js'
 import {configured,supabase} from './lib/supabase'
 import {Auth,CompleteSocialSignup,PasswordRecovery} from './components/Auth'
 import {MarketingHome} from './components/MarketingHome'
-import {ProfileEditor} from './components/ProfileEditor'
 import {Places} from './components/Places'
 import {Discovery} from './components/Discovery'
 import {MatchesChat} from './components/MatchesChat'
 import {Meetup} from './components/Meetup'
-import {AdminDashboard} from './components/AdminDashboard'
+const ProfileEditor=lazy(()=>import('./components/ProfileEditor').then(module=>({default:module.ProfileEditor})))
+const AdminDashboard=lazy(()=>import('./components/AdminDashboard').then(module=>({default:module.AdminDashboard})))
 type AdminRole='admin'|'moderator'
-type AccountAccess='loading'|'active'|'inactive'|'error'
+type AccountAccess='loading'|'active'|'inactive'|'deletion-pending'|'error'
 function getAuthModeFromLocation(): 'signup'|'login'|null {
   const hashMode=location.hash==='#login'?'login':location.hash==='#signup'?'signup':null
   if(hashMode)return hashMode
@@ -78,6 +78,19 @@ export default function App(){
     setAdminRole(null)
     setAdminRoleError('')
     async function checkAccountAccess(){
+      const {data:deletionData,error:deletionError}=await supabase!.functions.invoke('account-deletion',{
+        body:{action:'status'},
+      })
+      if(cancelled)return
+      const deletionState=deletionData?.state
+      if(!deletionError&&(
+        deletionState==='pending'
+        ||deletionState==='processing'
+        ||deletionState==='failed'
+      )){
+        setAccountAccess('deletion-pending')
+        return
+      }
       const {data:profile,error:profileError}=await supabase!.from('profiles')
         .select('account_active')
         .eq('id',session!.user.id)
@@ -94,7 +107,12 @@ export default function App(){
         return
       }
       if(!profile.account_active){
-        setAccountAccess('inactive')
+        if(deletionError){
+          setAccountAccessError('Your account is locked, but its deletion status could not be checked. Try again shortly or contact HangOut support.')
+          setAccountAccess('error')
+        }else{
+          setAccountAccess('inactive')
+        }
         return
       }
       setAccountAccess('active')
@@ -158,6 +176,14 @@ export default function App(){
     <button className="secondary" onClick={()=>setAccountAccessAttempt(value=>value+1)}>Try again</button>
     <button className="secondary" onClick={()=>supabase!.auth.signOut()}>Log out</button>
   </section></main>
+  if(accountAccess==='deletion-pending')return <main className="shell">
+    <section className="panel account-deletion-pending" aria-labelledby="deletion-pending-title">
+      <h1 id="deletion-pending-title">Account deletion in progress</h1>
+      <p>Your HangOut access is locked. This deletion cannot be cancelled or undone.</p>
+      <p>The deletion worker checks requests every 10 minutes. If cleanup fails, it retries automatically while your account remains locked.</p>
+      <button className="secondary" type="button" onClick={()=>supabase!.auth.signOut()}>Log out</button>
+    </section>
+  </main>
   if(accountAccess==='inactive')return <main className="shell"><section className="panel" role="status">
     <h1>Account deactivated</h1><p>This account is temporarily unable to use HangOut. Contact the HangOut team if you believe this is a mistake.</p>
     <button className="secondary" onClick={()=>setAccountAccessAttempt(value=>value+1)}>Check again</button>
@@ -196,7 +222,9 @@ export default function App(){
     <main className="shell">
       <div className="notice"><strong>Closed beta.</strong> Share only what you are comfortable sharing. Distances and exact live locations are not exposed.</div>
       {adminRoleError&&<section className="panel" role="alert"><h2>Admin access check failed</h2><p>{adminRoleError}</p></section>}
-      {adminOpen&&adminRole&&<AdminDashboard role={adminRole}/>}
+      {adminOpen&&adminRole&&<Suspense fallback={<div className="loading" role="status">Loading admin tools…</div>}>
+        <AdminDashboard role={adminRole}/>
+      </Suspense>}
       {!adminOpen&&<>
       {tab==='discover'&&profileCheckLoading&&<section className="panel" aria-live="polite"><p>Checking your profile…</p></section>}
       {tab==='discover'&&profileCheckError&&<section className="panel" role="alert"><h2>Unable to check your profile</h2><p>{profileCheckError}</p><button className="secondary" onClick={()=>setProfileCheckAttempt(x=>x+1)}>Try again</button></section>}
@@ -208,7 +236,9 @@ export default function App(){
       {tab==='discover'&&!profileCheckLoading&&!profileCheckError&&profileComplete&&<Discovery userId={session.user.id} onMatch={()=>{setRefresh(x=>x+1);setTab('matches')}}/>}
       {tab==='matches'&&<MatchesChat user={session.user} refreshKey={refresh}/>}
       {tab==='meetups'&&<Meetup user={session.user} refreshKey={refresh}/>}
-      {tab==='profile'&&<div className="dashboard"><ProfileEditor user={session.user}/><Places user={session.user}/></div>}
+      {tab==='profile'&&<Suspense fallback={<div className="loading" role="status">Loading your profile…</div>}>
+        <div className="dashboard"><ProfileEditor user={session.user} onDeletionRequested={()=>setAccountAccess('deletion-pending')}/><Places user={session.user}/></div>
+      </Suspense>}
       </>}
     </main>
   </>

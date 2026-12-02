@@ -346,6 +346,12 @@ Run migrations in order:
 20. `supabase/migrations/020_match_only_social_profiles.sql`
 21. `supabase/migrations/021_discover_hangout_rankings.sql`
 22. `supabase/migrations/022_match_profile_view.sql`
+23. `supabase/migrations/023_featured_hangout.sql`
+24. `supabase/migrations/024_featured_hangout_place_link.sql`
+25. `supabase/migrations/025_geoapify_place_identity.sql`
+26. `supabase/migrations/026_geoapify_legacy_place_ids.sql`
+27. `supabase/migrations/027_unmatch_and_fresh_rematch.sql`
+28. `supabase/migrations/028_self_serve_account_deletion.sql`
 
 Profile photos are required for profile updates and discovery, and stored in a public bucket. Images are resized and re-encoded in the browser as JPEG to remove metadata; public URLs may be viewed by anyone who has the URL.
 
@@ -368,6 +374,8 @@ Migration 018 adds a private government-ID upload and manual review workflow. On
 Migration 021 adds an authenticated aggregate RPC for the five most-pinned places and the five places pinned by the most active users in the last seven days. It returns counts, not member identities.
 
 Migration 022 adds a match-authorized RPC to reopen a match's profile in chat. It returns shared profile details but not the exact birth date or discovery preferences, and denies access for non-matches, blocked users, and inactive accounts.
+
+Migrations 028–029 add the self-serve account deletion state machine and remove the cancellation period. The authenticated `account-deletion` Edge Function requires recent authentication to request deletion; the separately scheduled `account-deletion-worker` processes the request, removes profile and identity-document storage, anonymizes retained safety evidence, and deletes the Auth user. Function deployment, secret configuration, migration application, and worker scheduling are operator-controlled; see [Account deletion setup](docs/ACCOUNT-DELETION-SETUP.md).
 
 ### Seed Makati discovery profiles
 

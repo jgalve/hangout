@@ -1,4 +1,4 @@
-import {FormEvent,useEffect,useRef,useState} from 'react'
+import {FormEvent,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import type {User} from '@supabase/supabase-js'
 import {supabase} from '../lib/supabase'
 import {ProfileDialog} from './ProfileDialog'
@@ -8,6 +8,7 @@ import type {ViewableProfile} from './ProfileDialog'
 type Match={id:string;other_user_id:string;other_first_name:string;other_photo_url:string|null;shared_place_id:string|null;shared_place_name:string|null;unread_count:number}
 type MatchSocialLinks={facebook_url:string|null;instagram_url:string|null;tiktok_url:string|null}
 type Message={id:number;match_id:string;sender_id:string;body:string;created_at:string}
+const messagePageSize=50
 
 function MatchAvatar({url,name,size}:{url:string|null;name:string;size:'list'|'header'}){
   const [imageError,setImageError]=useState(false)
@@ -52,6 +53,9 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
   const [messages,setMessages]=useState<Message[]>([])
   const [messagesLoading,setMessagesLoading]=useState(false)
   const [messagesLoadedFor,setMessagesLoadedFor]=useState<string|null>(null)
+  const [hasOlderMessages,setHasOlderMessages]=useState(false)
+  const [olderMessagesLoading,setOlderMessagesLoading]=useState(false)
+  const [olderMessagesError,setOlderMessagesError]=useState('')
   const [socialLinks,setSocialLinks]=useState<MatchSocialLinks|null>(null)
   const [socialLinksLoading,setSocialLinksLoading]=useState(false)
   const [socialLinksError,setSocialLinksError]=useState('')
@@ -63,7 +67,24 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
   const [busy,setBusy]=useState(false)
   const [reporting,setReporting]=useState(false)
   const composerRef=useRef<HTMLInputElement>(null)
+  const messageLogRef=useRef<HTMLDivElement>(null)
   const profileRequest=useRef(0)
+  const olderMessagesRequest=useRef(0)
+  const shouldStickToBottom=useRef(true)
+  const pendingScrollAdjustment=useRef<{scrollHeight:number;scrollTop:number}|null>(null)
+
+  useLayoutEffect(()=>{
+    const log=messageLogRef.current
+    if(!log)return
+    const previous=pendingScrollAdjustment.current
+    if(previous){
+      log.scrollTop=previous.scrollTop+(log.scrollHeight-previous.scrollHeight)
+      pendingScrollAdjustment.current=null
+      shouldStickToBottom.current=log.scrollHeight-log.scrollTop-log.clientHeight<=72
+      return
+    }
+    if(shouldStickToBottom.current)log.scrollTop=log.scrollHeight
+  },[messages,messagesLoading,active?.id])
 
   async function loadMatches(){
     const {data,error}=await supabase!.rpc('list_matches')
@@ -74,10 +95,14 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     const nextMatches=(data||[]) as Match[]
     setMatches(nextMatches)
     if(active&&!nextMatches.some(match=>match.id===active.id)){
+      olderMessagesRequest.current+=1
       profileRequest.current+=1
       setActive(null)
       setMessages([])
       setMessagesLoadedFor(null)
+      setHasOlderMessages(false)
+      setOlderMessagesLoading(false)
+      setOlderMessagesError('')
       setOpeningLines([])
       setMatchProfile(null)
       setMatchProfileLoading(false)
@@ -86,11 +111,15 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
   }
 
   function clearActiveMatch(){
+    olderMessagesRequest.current+=1
     profileRequest.current+=1
     setActive(null)
     setMessages([])
     setMessagesLoading(false)
     setMessagesLoadedFor(null)
+    setHasOlderMessages(false)
+    setOlderMessagesLoading(false)
+    setOlderMessagesError('')
     setOpeningLines([])
     setMatchProfile(null)
     setMatchProfileLoading(false)
@@ -108,10 +137,14 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     async function loadMessages(){
       setMessagesLoading(true)
       setMessagesLoadedFor(null)
+      setHasOlderMessages(false)
+      setOlderMessagesError('')
       const {data,error}=await supabase!.from('messages')
         .select('*')
         .eq('match_id',active!.id)
-        .order('created_at')
+        .order('created_at',{ascending:false})
+        .order('id',{ascending:false})
+        .limit(messagePageSize+1)
       if(cancelled)return
       if(error){
         setMsg(error.message)
@@ -119,7 +152,9 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
         setMessagesLoading(false)
         return
       }
-      setMessages((data||[]) as Message[])
+      const page=(data||[]) as Message[]
+      setMessages(page.slice(0,messagePageSize).reverse())
+      setHasOlderMessages(page.length>messagePageSize)
       setMessagesLoadedFor(active!.id)
       setMessagesLoading(false)
       const readResult=await supabase!.from('messages')
@@ -151,6 +186,49 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
       supabase!.removeChannel(channel)
     }
   },[active?.id,user.id])
+
+  async function loadOlderMessages(){
+    if(!active||!messages.length||olderMessagesLoading)return
+    const oldest=messages[0]
+    const matchId=active.id
+    const requestId=++olderMessagesRequest.current
+    setOlderMessagesLoading(true)
+    setOlderMessagesError('')
+    try{
+      const {data,error}=await supabase!.from('messages')
+        .select('*')
+        .eq('match_id',matchId)
+        .or(`created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`)
+        .order('created_at',{ascending:false})
+        .order('id',{ascending:false})
+        .limit(messagePageSize+1)
+      if(requestId!==olderMessagesRequest.current)return
+      if(error){
+        setOlderMessagesError(error.message)
+        return
+      }
+      const page=(data||[]) as Message[]
+      const older=page.slice(0,messagePageSize).reverse()
+      if(older.length){
+        const log=messageLogRef.current
+        if(log)pendingScrollAdjustment.current={scrollHeight:log.scrollHeight,scrollTop:log.scrollTop}
+        setMessages(current=>[...older,...current])
+      }
+      setHasOlderMessages(page.length>messagePageSize)
+    }catch(error){
+      if(requestId===olderMessagesRequest.current){
+        setOlderMessagesError(error instanceof Error?error.message:'Unable to load older messages.')
+      }
+    }finally{
+      if(requestId===olderMessagesRequest.current)setOlderMessagesLoading(false)
+    }
+  }
+
+  function trackMessageLogScroll(){
+    const log=messageLogRef.current
+    if(!log)return
+    shouldStickToBottom.current=log.scrollHeight-log.scrollTop-log.clientHeight<=72
+  }
 
   useEffect(()=>{
     if(!active){
@@ -192,6 +270,9 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
 
   function selectMatch(match:Match){
     if(active?.id===match.id)return
+    olderMessagesRequest.current+=1
+    shouldStickToBottom.current=true
+    pendingScrollAdjustment.current=null
     profileRequest.current+=1
     setActive(match)
     setMatchProfile(null)
@@ -203,6 +284,9 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     setMessages([])
     setMessagesLoading(true)
     setMessagesLoadedFor(null)
+    setHasOlderMessages(false)
+    setOlderMessagesLoading(false)
+    setOlderMessagesError('')
     setOpeningLines(chooseOpeningLines())
     setMsg('')
   }
@@ -235,7 +319,7 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     }
   }
 
-  function useOpeningLine(line:string){
+  function fillComposerWithOpeningLine(line:string){
     const input=composerRef.current
     if(!input)return
     input.value=line
@@ -265,10 +349,14 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
       return
     }
     setMsg(`${active.other_first_name} has been blocked.`)
+    olderMessagesRequest.current+=1
     profileRequest.current+=1
     setActive(null)
     setMessages([])
     setMessagesLoadedFor(null)
+    setHasOlderMessages(false)
+    setOlderMessagesLoading(false)
+    setOlderMessagesError('')
     setOpeningLines([])
     setMatchProfile(null)
     setMatchProfileLoading(false)
@@ -341,14 +429,20 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
           <button type="button" onClick={unmatch} disabled={busy}>Unmatch</button>
         </div>
       </div>
-      <div className="log" role="log" aria-live="polite">
+      {hasOlderMessages&&<div className="message-history-control">
+        <button type="button" className="secondary" onClick={()=>void loadOlderMessages()} disabled={olderMessagesLoading||messagesLoading}>
+          {olderMessagesLoading?'Loading older messages…':'Load older messages'}
+        </button>
+      </div>}
+      {olderMessagesError&&<p className="message-history-error" role="alert">{olderMessagesError}</p>}
+      <div ref={messageLogRef} className="log" role="log" aria-live="polite" onScroll={trackMessageLogScroll}>
         {messagesLoading?<p role="status">Loading messages…</p>:
           messages.map(message=><p key={message.id} className={message.sender_id===user.id?'mine':''}><span>{message.body}</span></p>)}
       </div>
       {!messagesLoading&&messagesLoadedFor===active.id&&messages.length===0&&openingLines.length>0&&<div className="opening-lines" role="group" aria-label="Conversation starters">
         <p>Not sure how to start? Try one of these:</p>
         <div>
-          {openingLines.map(line=><button type="button" key={line} onClick={()=>useOpeningLine(line)} disabled={busy}>{line}</button>)}
+          {openingLines.map(line=><button type="button" key={line} onClick={()=>fillComposerWithOpeningLine(line)} disabled={busy}>{line}</button>)}
         </div>
       </div>}
       <form className="composer" onSubmit={send}>

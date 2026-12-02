@@ -4,6 +4,17 @@ Use this lightweight template per feature.
 
 ## Pending and deferred follow-ups
 
+### Shared place catalog authorization hardening
+- Status: In review
+- Goal: Prevent users from changing shared place identities or coordinates and remove direct client access to place writes.
+- Acceptance criteria:
+  - [x] Move place creation and identity reconciliation behind an account-active server RPC.
+  - [x] Revoke direct authenticated INSERT/UPDATE privileges on `places`.
+  - [x] Add pgTAP coverage for privileges, canonical reuse, coordinate validation, and inactive-account denial.
+- Files: `src/components/Places.tsx`, `supabase/migrations/030_place_catalog_hardening.sql`, `supabase/tests/database/place_catalog_hardening.test.sql`
+- Developer notes: Migration 030 was applied manually to the linked production-labeled disposable project and migration ledger entry 030 was repaired as applied. Read-only remote checks confirmed authenticated users cannot INSERT or UPDATE `places`, anon cannot execute the RPC, and authenticated users can execute it.
+- QA results: The standard remote pgTAP runner could not execute because Docker Desktop is unavailable. Direct remote SQL execution confirmed the RPC created a canonical place for an active account; the rollback-wrapped pgTAP file requires the standard runner for complete assertion output.
+
 ### Geoapify geocoder replacement and database verification
 - Status: Active app updated and all 7 linked OSM place rows migrated to Geoapify; full database suite remains unverified
 - Goal: Use Geoapify identities in local and deployed environments while retaining valid OSM metadata.
@@ -125,6 +136,26 @@ Use this lightweight template per feature.
 - Developer notes: Migration 027 was applied to the linked project manually. After the user confirmed application, its remote migration-history entry was repaired without re-running the SQL.
 - QA results: `npm run build` and `git diff --check` passed. The rollback-wrapped remote pgTAP run completed with exit code 0 and final assertion `ok 23`; a read-only check confirmed no test fixtures remained. Review identified and the implementation addressed concurrent message/meetup writes and stale remote chat state.
 - Unresolved items: The full database suite remains unverified; prior direct remote runs found failures in other database test files.
+
+## Feature: Self-serve account deletion
+- Status: In QA; immediate-deletion policy is applied, but automatic processing is paused pending a safe scheduler
+- Goal: Give users a recent-auth-gated deletion request, immediate access lockout, deletion eligibility on the next worker run, and retryable permanent cleanup while retaining only anonymized report/moderation safety evidence.
+- Acceptance criteria:
+  - [x] Deletion requests are gated by a server-verified sign-in within 15 minutes, disable profile access immediately, and have no cancellation period.
+  - [x] Migration 029 makes pending and failed requests immediately due, removes the cancellation RPC, and updates the access-lock error.
+  - [x] Migration 028 adds service-role-only request/status/claim/failure/completion RPCs and narrowly scoped evidence anonymization with nullable/set-null references for retained records.
+  - [x] Authenticated and worker Edge Functions separate user authorization from the server-only service key; worker removes both storage buckets, deletes Auth users, and retries idempotently.
+  - [x] Profile settings explain irreversible deletion and require explicit confirmation; accepted requests sign out immediately, and App shows locked deletion status without a cancel action.
+  - [x] Moderator report queue and action flow support deleted reporter/subject identifiers while retaining safety reports and evidence.
+  - [x] Run `supabase/tests/database/account_deletion.test.sql` against the disposable Supabase project; all 32 pgTAP assertions pass and rollback leaves no fixtures.
+  - [x] Deploy both Edge Functions after migration review and configure the worker secret and Vault entries.
+  - [ ] Restore automatic processing with a scheduler that does not expose the worker secret through pg_net's public queue.
+  - [x] Smoke-test the worker's invalid-secret and authorized empty-queue paths.
+  - [ ] Exercise storage cleanup, Auth deletion, and retry failures using disposable fixtures.
+- Files: `src/App.tsx`, `src/components/ProfileEditor.tsx`, `src/components/AdminDashboard.tsx`, `src/styles.css`, `supabase/migrations/028_self_serve_account_deletion.sql`, `supabase/migrations/029_immediate_account_deletion.sql`, `supabase/functions/account-deletion/`, `supabase/functions/account-deletion-worker/`, `supabase/tests/database/account_deletion.test.sql`, `docs/ACCOUNT-DELETION-SETUP.md`, `docs/UX-FLOWS.md`
+- Developer notes: Migrations 028–029 are applied and recorded on the approved disposable Supabase project. No deletion requests existed when migration 029 was applied. Both Edge Functions are deployed. A random 256-bit worker secret is configured in Function secrets and Vault; Vault also contains the project URL and public anon key. Cron job 1 was removed after the public queue grant was confirmed; no worker schedule is currently active.
+- QA results: `npm run build` and `git diff --check` passed; Vite retains the existing oversized initial-chunk warning. The rollback-wrapped remote pgTAP run passed all 32 assertions and left no fixtures. The worker returned 401 for an invalid secret and 200 with zero claimed/completed/failed requests for the configured secret. Before removal, cron job 1 ran successfully and its matching `pg_net` response was HTTP 200 with zero claimed/completed/failed requests. Migration 029 is recorded, the cancel RPC is absent, and the post-unschedule check found no pending, failed, or processing requests. No deletion was performed. `net.http_request_queue` retains a `PUBLIC SELECT` grant: revocation through the current `postgres` role did not change it because the grant is owned by `supabase_admin`. `npm run test:db` cannot connect to local Postgres at `127.0.0.1:54322`; Deno is unavailable for Edge Function type-check/runtime validation.
+- Unresolved items: Choose and configure a safe automatic scheduler before accepting deletion requests; without it, locked accounts will remain pending until the worker is invoked manually. Deploy the updated frontend when authorized, and exercise storage cleanup, Auth deletion, and retry behavior using disposable fixtures. Verify mobile/keyboard UX.
 
 ## Feature: Discover popular and trending hangouts
 - Status: In QA

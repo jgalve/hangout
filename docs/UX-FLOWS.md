@@ -35,6 +35,7 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 
 ### Start a conversation with a match
 - Select a match to open its message history. Show the match's profile photo beside their name in the match list and active chat header, falling back to their initial if the photo is unavailable. Show three unique opening lines randomly selected from a curated list of 15 only after an empty history has loaded successfully.
+- Load the newest 50 messages first and let users request older messages in pages while preserving their reading position. Start the chat at the newest message and auto-scroll new messages only while the user is already near the bottom.
 - Selecting an opening line fills the message composer without sending it; users can edit it or choose another line before sending.
 - Hide opening lines when the conversation already has messages or its history could not be loaded.
 - In an active conversation, **View profile** reopens the match's profile dialog with their shared profile details and places. Do not expose their exact birth date or private discovery preferences. The server returns profile data only to an active, unblocked mutual match.
@@ -51,6 +52,13 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 - Admins and moderators approve or reject the request. The image is deleted after a decision or withdrawal; if deletion fails, the request remains visible as a cleanup task and no Verified badge appears until cleanup succeeds.
 - Rejected users may submit a new image. Only the review status and audit events remain after image deletion; ID numbers and document contents are not copied into profile data.
 - The public Verified badge means a HangOut admin or moderator reviewed a government-issued photo ID. It does not imply a background check or safety guarantee.
+
+### Request account deletion
+- In Profile, explain that confirming deletion immediately locks app access and queues irreversible cleanup without a cancellation period. The worker checks every 10 minutes. Clearly list profile, match, chat, meetup, profile-photo, and identity-document deletion, and explain that necessary report text, selected message excerpts, moderation notes, and anonymized audit entries may be retained; report text may still contain details included in a report.
+- Require the user to acknowledge the impact and type `DELETE`; the server also requires a sign-in within the last 15 minutes. A successful request disables the account immediately and signs the user out.
+- Signing in after requesting deletion shows an account-deletion screen before the rest of the app. Explain that the request cannot be cancelled or undone and that access remains locked through retries.
+- A retryable server worker removes both storage buckets, deletes the Auth account, and records completion. A failed cleanup remains locked and is retried; it does not restore access.
+- Reports and moderation actions remain in the moderator queue with deleted-account labels. Preserve selected message evidence for safety review while removing deleted-user identifiers and personal profile snapshot fields. Do not retain ordinary profile, chat, meetup, ID image, or photo data.
 
 ### Filter Discover by shared place
 - Choose a shared place from the Discover filter to show only loaded candidates who share it.
@@ -70,6 +78,7 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 - Admins can deactivate or reactivate an account with a required reason. Deactivation is reversible, retains account and safety data, and denies app operations; it does not permanently delete the Auth account.
 - Admins can configure the single featured Discover hangout by selecting a place from the catalog, then edit its display name, promo copy, terms, optional HTTPS photo and call-to-action, sample-only status, and publish state. Database functions enforce admin access; clients cannot read or write the settings table directly.
 - Moderators can review reports, view their limited evidence snapshots and action history, and move cases to reviewing, resolved, or dismissed.
+- Retained reports remain reviewable after either participant deletes their account. Show deleted users as “Deleted account”; moderation actions and audit records must tolerate a deleted reported subject or moderator without discarding the report.
 - Unauthorized users cannot access dashboard data or actions by calling the database API directly. Show loading, empty, and error states for each queue or search.
 
 ### Pin a hangout place

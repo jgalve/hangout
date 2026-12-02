@@ -73,6 +73,19 @@ function errorMessage(error:unknown,fallback:string){
   return fallback
 }
 
+async function functionErrorMessage(error:unknown,fallback:string){
+  if(typeof error==='object'&&error!==null&&'context' in error){
+    const context=(error as {context?:unknown}).context
+    if(context instanceof Response){
+      try{
+        const body=await context.clone().json()
+        if(typeof body?.error==='string')return body.error
+      }catch{}
+    }
+  }
+  return errorMessage(error,fallback)
+}
+
 function normalizeSocialProfileUrl(value:string,platform:'Facebook'|'Instagram'|'TikTok',allowedHosts:string[]){
   const input=value.trim()
   if(!input)return null
@@ -159,7 +172,7 @@ async function prepareIdentityDocument(file:File){
   }
 }
 
-export function ProfileEditor({user}:{user:User}){
+export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRequested?:()=>void}){
   const [p,setP]=useState<Profile|null>(null)
   const [firstName,setFirstName]=useState('')
   const [birthDate,setBirthDate]=useState('')
@@ -184,6 +197,11 @@ export function ProfileEditor({user}:{user:User}){
   const [verificationBusy,setVerificationBusy]=useState(false)
   const [verificationError,setVerificationError]=useState('')
   const [verificationMessage,setVerificationMessage]=useState('')
+  const [deletionConfirmation,setDeletionConfirmation]=useState('')
+  const [deletionAcknowledged,setDeletionAcknowledged]=useState(false)
+  const [deletionBusy,setDeletionBusy]=useState(false)
+  const [deletionError,setDeletionError]=useState('')
+  const [deletionMessage,setDeletionMessage]=useState('')
 
   async function fetchVerificationStatus(){
     const {data,error}=await supabase!.rpc('my_identity_verification_status')
@@ -534,6 +552,7 @@ export function ProfileEditor({user}:{user:User}){
           setVerification(await fetchVerificationStatus())
           throw new Error(`Request withdrawn, but ID deletion failed. Retry cleanup: ${deleteError.message}`)
         }
+
         const {error:cleanupError}=await supabase!.rpc('finalize_identity_verification_cleanup',{
           target_request_id:verification.request_id,
         })
@@ -548,6 +567,32 @@ export function ProfileEditor({user}:{user:User}){
       setVerificationError(errorMessage(error,'Unable to withdraw the ID review.'))
     }finally{
       setVerificationBusy(false)
+    }
+  }
+
+  async function requestAccountDeletion(){
+    if(deletionConfirmation.trim()!=='DELETE'||!deletionAcknowledged)return
+    setDeletionBusy(true)
+    setDeletionError('')
+    setDeletionMessage('')
+    try{
+      const {data,error}=await supabase!.functions.invoke('account-deletion',{
+        body:{action:'request'},
+      })
+      if(error)throw error
+      if(data?.state!=='pending'&&data?.state!=='processing'&&data?.state!=='failed'){
+        throw new Error('The deletion request was not confirmed. Your account has not been signed out.')
+      }
+      onDeletionRequested?.()
+      setDeletionMessage('Your account is locked and permanent deletion is queued for the worker. Signing you out now…')
+      const {error:signOutError}=await supabase!.auth.signOut()
+      if(signOutError){
+        setDeletionError(`Your request was accepted and access is locked, but sign-out failed: ${signOutError.message}`)
+      }
+    }catch(error){
+      setDeletionError(await functionErrorMessage(error,'Unable to request account deletion.'))
+    }finally{
+      setDeletionBusy(false)
     }
   }
 
@@ -769,6 +814,41 @@ export function ProfileEditor({user}:{user:User}){
       {verificationError&&<p className="status" role="alert">{verificationError}</p>}
       {verificationError&&<button type="button" className="secondary" onClick={()=>void retryVerificationStatus()} disabled={verificationLoading||verificationBusy}>Retry status check</button>}
       {verificationMessage&&<p className="admin-success" role="status">{verificationMessage}</p>}
+    </section>
+    <section className="account-deletion" aria-labelledby="account-deletion-title">
+      <h3 id="account-deletion-title">Delete your account</h3>
+      <p>Confirming immediately locks you out of HangOut and queues permanent deletion. The worker checks requests every 10 minutes and deletes your profile, matches, chats, meetups, profile photos, and identity documents.</p>
+      <p>We may retain necessary safety records such as report text, selected message excerpts, moderation notes, and anonymized audit entries. Account IDs and profile snapshots are removed where possible; retained report text may still contain details included in a report.</p>
+      <p>Once accepted, deletion cannot be cancelled or undone. If cleanup fails, the worker retries automatically and your account remains locked.</p>
+      <label className="check account-deletion-acknowledgment">
+        <input
+          type="checkbox"
+          checked={deletionAcknowledged}
+          onChange={event=>setDeletionAcknowledged(event.target.checked)}
+          disabled={deletionBusy}
+        />
+        I understand this immediately locks my account and permanently deletes the data listed above without a cancellation period.
+      </label>
+      <label>Type DELETE to confirm
+        <input
+          value={deletionConfirmation}
+          onChange={event=>setDeletionConfirmation(event.target.value)}
+          autoComplete="off"
+          disabled={deletionBusy}
+          aria-describedby="account-deletion-confirmation-help"
+        />
+      </label>
+      <p id="account-deletion-confirmation-help" className="fine">You’ll be signed out as soon as the request is accepted.</p>
+      <button
+        type="button"
+        className="danger-button"
+        onClick={()=>void requestAccountDeletion()}
+        disabled={deletionBusy||!deletionAcknowledged||deletionConfirmation.trim()!=='DELETE'}
+      >
+        {deletionBusy?'Starting deletion…':'Delete account permanently'}
+      </button>
+      {deletionError&&<p role="alert" className="account-deletion-error">{deletionError}</p>}
+      {deletionMessage&&<p role="status" className="account-deletion-message">{deletionMessage}</p>}
     </section>
   </section>
 }

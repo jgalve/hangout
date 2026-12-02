@@ -2,3 +2,9 @@ project_id = "hangout"
 
 [db]
 major_version = 15
+
+[functions.account-deletion]
+verify_jwt = true
+
+[functions.account-deletion-worker]
+verify_jwt = false

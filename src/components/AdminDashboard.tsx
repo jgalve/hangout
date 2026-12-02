@@ -23,9 +23,9 @@ type AdminUser={
 }
 type Report={
   id:string
-  reporter_id:string
+  reporter_id:string|null
   reporter_name:string
-  reported_id:string
+  reported_id:string|null
   reported_name:string
   reason:string
   details:string
@@ -34,19 +34,19 @@ type Report={
 }
 type Evidence={
   reported_profile_snapshot:Record<string,unknown>
-  message_snapshot:{id:number;sender_id:string;body:string;created_at:string}[]
+  message_snapshot:{id:number;sender_id:string|null;body:string;created_at:string}[]
 }
 type Action={
   id:string
   action:string
   note:string
-  moderator_id:string
+  moderator_id:string|null
   created_at:string
 }
 type AccountStatusEvent={
   account_active:boolean
   reason:string
-  actor_id:string
+  actor_id:string|null
   created_at:string
 }
 type VerificationRequest={

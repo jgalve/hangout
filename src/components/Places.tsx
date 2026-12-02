@@ -70,18 +70,18 @@ export function Places({user}:{user:User}){
   async function add(place:GeoapifyPlace){
     if(saved.length>=5){setMsg('You can save up to five places.');return}
     const name=place.name
-    const {data,error}=await supabase!.from('places').upsert({
-      provider:place.provider,
-      provider_place_id:place.provider_place_id,
-      osm_type:place.osm_type,
-      osm_id:place.osm_id,
-      name,
-      display_name:place.display_name,
-      lat:place.lat,
-      lon:place.lon,
-    },{onConflict:'provider,provider_place_id'}).select().single()
-    if(error||!data){setMsg(error?.message||'Unable to save place.');return}
-    const pinResult=await pinProfilePlace(user.id,data.id)
+    const {data:placeId,error}=await supabase!.rpc('get_or_create_place',{
+      p_provider:place.provider,
+      p_provider_place_id:place.provider_place_id,
+      p_osm_type:place.osm_type,
+      p_osm_id:place.osm_id,
+      p_name:name,
+      p_display_name:place.display_name,
+      p_lat:place.lat,
+      p_lon:place.lon,
+    })
+    if(error||!placeId){setMsg(error?.message||'Unable to save place.');return}
+    const pinResult=await pinProfilePlace(user.id,placeId)
     if(pinResult.error){setMsg(pinResult.error);return}
     setResults([])
     setMsg(`${name} pinned.`)
