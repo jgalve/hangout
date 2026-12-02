@@ -50,7 +50,7 @@ insert into public.featured_hangout_settings (
   null,
   null,
   true,
-  true
+  false
 from public.places place
 where place.osm_type = 'way'
   and place.osm_id = '32978383'

@@ -177,14 +177,15 @@ Use this lightweight template per feature.
 - Acceptance criteria:
   - [x] Discover renders Popular, Featured, and Trending in that order, with a responsive photo placeholder.
   - [x] Admins can edit the venue, promo copy, terms, optional HTTPS photo and call-to-action, demo-only marker, and publish state.
+  - [x] The Featured Hangout defaults to hidden and admins can make it visible with the Publish on Discover control.
   - [x] The published Solaire Pasay sample is clearly labeled as a demo and not redeemable or venue-affiliated.
   - [x] Admins select a catalog place; the featured card links to its OpenStreetMap element and pins that same place to the signed-in user's profile.
   - [x] Featured pin controls show already-pinned, pinning, five-place-limit, and error states.
   - [x] Draft content is hidden from Discover, and database functions enforce admin-only configuration access.
   - [ ] Run featured-hangout pgTAP authorization, place association, and publish-state tests against local Supabase.
-- Files: `src/components/Discovery.tsx`, `src/components/AdminDashboard.tsx`, `src/components/FeaturedHangoutCard.tsx`, `src/styles.css`, `supabase/migrations/023_featured_hangout.sql`, `supabase/migrations/024_featured_hangout_place_link.sql`, `supabase/tests/database/featured_hangout.test.sql`, `docs/UX-FLOWS.md`
-- Developer notes: The initial promo is explicitly demo-only. No real discount, package, venue benefit, or partnership is claimed. Migration 023 was applied by the user with the original nine-argument save function; migration 024 upgrades it to the place-linked function without editing the applied migration.
-- QA results: `npm run build` and `git diff --check` passed; the build retains Vite's existing large-chunk warning. The local public page returned HTTP 200, but authenticated Discover/admin states were not visually verified. Migration 024 and the 20 pgTAP assertions have not been applied/run.
+- Files: `src/components/Discovery.tsx`, `src/components/AdminDashboard.tsx`, `src/components/FeaturedHangoutCard.tsx`, `src/styles.css`, `supabase/migrations/023_featured_hangout.sql`, `supabase/migrations/024_featured_hangout_place_link.sql`, `supabase/migrations/031_featured_hangout_hidden_default.sql`, `supabase/tests/database/featured_hangout.test.sql`, `docs/UX-FLOWS.md`
+- Developer notes: The initial promo is explicitly demo-only. No real discount, package, venue benefit, or partnership is claimed. Migration 023 was applied by the user with the original nine-argument save function; migration 024 upgrades it to the place-linked function without editing the applied migration. Migration 031 was applied and records migration 031 as applied; it sets the existing single Featured Hangout and fresh Solaire seed to hidden.
+- QA results: `npm run build` and `git diff --check` passed; the build retains Vite's existing large-chunk warning. Remote verification confirmed `is_published=false` for the live Featured Hangout and migration 031 is recorded. The local public page and authenticated Discover/admin states were not visually verified. Docker is unavailable for the pgTAP runner.
 
 ## Feature: Discover invite sharing
 - Status: In QA

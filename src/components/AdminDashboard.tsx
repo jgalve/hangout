@@ -704,6 +704,9 @@ export function AdminDashboard({role}:{role:AdminRole}){
           />
           Publish on Discover
         </label>
+        <p className="fine" role="status">
+          Visibility: <strong>{featuredDraft.is_published?'Visible on Discover':'Hidden from Discover'}</strong>
+        </p>
         <div className="admin-actions">
           <button type="submit" className="primary" disabled={featuredBusy||!featuredDraft.place_id}>
             {featuredBusy?'Saving…':'Save featured hangout'}

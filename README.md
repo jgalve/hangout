@@ -400,6 +400,7 @@ To enable Turnstile CAPTCHA for email sign-up, password sign-in, and password re
 2. Set its public site key as `VITE_TURNSTILE_SITE_KEY` in `.env.local` and in each Cloudflare Pages build environment. Rebuild or redeploy after changing it.
 3. In Supabase **Authentication → Bot and Abuse Protection**, enable CAPTCHA, choose Cloudflare Turnstile, and enter the Turnstile secret key. Keep that secret in Supabase only.
 4. CAPTCHA uses Turnstile's managed, interaction-only appearance; the app sends each one-time token to Supabase and resets the widget after an attempt. If CAPTCHA is enabled in Supabase, configure the site key for every app environment.
+5. If the widget reports a configuration error, verify the site key and add the current app hostname to the widget's allowed hostnames. For network or iframe errors, ensure the browser/network allows `challenges.cloudflare.com`; test without content-blocking extensions or a VPN.
 
 Google and Facebook OAuth sign-in remain unchanged; the installed Supabase OAuth method does not accept a CAPTCHA token.
 

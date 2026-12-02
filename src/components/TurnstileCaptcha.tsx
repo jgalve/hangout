@@ -6,7 +6,7 @@ type TurnstileOptions={
   appearance?:'always'|'execute'|'interaction-only'
   callback:(token:string)=>void
   'expired-callback'?:()=>void
-  'error-callback'?:()=>void
+  'error-callback'?:(errorCode:string|number)=>boolean
 }
 
 type TurnstileApi={
@@ -53,6 +53,29 @@ function loadTurnstileScript(){
   return turnstileScriptPromise
 }
 
+function getTurnstileErrorMessage(errorCode:string|number){
+  const code=String(errorCode)
+  if(['110100','110110','400020','400070'].includes(code)){
+    return `The security check is misconfigured (error ${code}). Please contact support.`
+  }
+  if(code==='110200'){
+    return `This website is not authorized for the security check (error ${code}). Please contact support.`
+  }
+  if(code==='400021'){
+    return `The security check region does not match this website (error ${code}). Please contact support.`
+  }
+  if(code==='200500'){
+    return `The security check could not load (error ${code}). Check your connection or browser settings, then retry.`
+  }
+  if(code==='110600'||code==='110620'){
+    return `The security check timed out (error ${code}). Please retry it.`
+  }
+  if(code.startsWith('300')||code.startsWith('600')){
+    return `The security check could not be completed (error ${code}). Try disabling browser extensions or using another network, then retry.`
+  }
+  return `The security check encountered an error (${code}). Please try again or reload the page.`
+}
+
 export function TurnstileCaptcha({
   siteKey,
   resetKey,
@@ -84,10 +107,11 @@ export function TurnstileCaptcha({
           onTokenChange('')
           setError('The security check expired. Please retry it.')
         },
-        'error-callback':()=>{
-          if(!active)return
+        'error-callback':errorCode=>{
+          if(!active)return true
           onTokenChange('')
-          setError('The security check encountered an error. Please try again.')
+          setError(getTurnstileErrorMessage(errorCode))
+          return true
         },
       })
     }).catch(()=>{
