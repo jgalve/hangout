@@ -76,6 +76,7 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 - Only accounts with a server-validated moderator or admin role can open the operations workspace.
 - Admins can view aggregate user, match, and report counts and search users by name or email. Email lookup is available only through an admin-authorized server function.
 - Admins can deactivate or reactivate an account with a required reason. Deactivation is reversible, retains account and safety data, and denies app operations; it does not permanently delete the Auth account.
+- Admins can edit the signed-in site notice heading and message and choose whether it is visible. The notice defaults to hidden and is shown only to active signed-in users when enabled.
 - Admins can configure the single featured Discover hangout by selecting a place from the catalog, then edit its display name, promo copy, terms, optional HTTPS photo and call-to-action, sample-only status, and publish state. The section defaults to hidden and is shown to Discover users only after an admin enables Publish on Discover. Database functions enforce admin access; clients cannot read or write the settings table directly.
 - Moderators can review reports, view their limited evidence snapshots and action history, and move cases to reviewing, resolved, or dismissed.
 - Retained reports remain reviewable after either participant deletes their account. Show deleted users as “Deleted account”; moderation actions and audit records must tolerate a deleted reported subject or moderator without discarding the report.

@@ -11,6 +11,7 @@ const ProfileEditor=lazy(()=>import('./components/ProfileEditor').then(module=>(
 const AdminDashboard=lazy(()=>import('./components/AdminDashboard').then(module=>({default:module.AdminDashboard})))
 type AdminRole='admin'|'moderator'
 type AccountAccess='loading'|'active'|'inactive'|'deletion-pending'|'error'
+type SiteNotice={notice_title:string;notice_message:string}
 function getAuthModeFromLocation(): 'signup'|'login'|null {
   const hashMode=location.hash==='#login'?'login':location.hash==='#signup'?'signup':null
   if(hashMode)return hashMode
@@ -41,6 +42,8 @@ export default function App(){
   const [adminRole,setAdminRole]=useState<AdminRole|null>(null)
   const [adminRoleError,setAdminRoleError]=useState('')
   const [adminOpen,setAdminOpen]=useState(false)
+  const [siteNotice,setSiteNotice]=useState<SiteNotice|null>(null)
+  const [siteNoticeError,setSiteNoticeError]=useState('')
   const [headerProfile,setHeaderProfile]=useState<{userId:string;firstName:string;photoUrl:string|null}|null>(null)
   const metadataFirstName=typeof session?.user.user_metadata.first_name==='string'
     ?session.user.user_metadata.first_name.trim()
@@ -132,6 +135,29 @@ export default function App(){
   },[session?.user.id,accountAccessAttempt,passwordRecovery])
 
   useEffect(()=>{
+    if(!session||accountAccess!=='active'){
+      setSiteNotice(null)
+      setSiteNoticeError('')
+      return
+    }
+    let cancelled=false
+    async function loadSiteNotice(){
+      const {data,error}=await supabase!.rpc('get_site_notice')
+      if(cancelled)return
+      if(error){
+        setSiteNotice(null)
+        setSiteNoticeError(error.message)
+        return
+      }
+      const rows=(data||[]) as SiteNotice[]
+      setSiteNotice(rows[0]||null)
+      setSiteNoticeError('')
+    }
+    void loadSiteNotice()
+    return()=>{cancelled=true}
+  },[session?.user.id,accountAccess])
+
+  useEffect(()=>{
     if(!session||passwordRecovery||tab!=='discover')return
     let cancelled=false
     const metadataName=typeof session.user.user_metadata.first_name==='string'
@@ -200,7 +226,10 @@ export default function App(){
   return <>
     <header>
       <div className="bar">
-        <span className="brand"><img src="/hangout-logo.png" alt="HangOut"/></span>
+        <div className="app-brand">
+          <span className="brand"><img src="/hangout-logo.png" alt="HangOut"/></span>
+          <span className="app-beta-pill">BETA</span>
+        </div>
         <nav className="app-nav" aria-label="Main navigation">
           {appTabs.map(item=><button key={item.id} type="button" className={tab===item.id?'active':''} aria-label={item.label} aria-current={tab===item.id?'page':undefined} onClick={()=>{setAdminOpen(false);setTab(item.id)}}>
             <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{item.path}</svg>
@@ -220,7 +249,10 @@ export default function App(){
       </div>
     </header>
     <main className="shell">
-      <div className="notice"><strong>Closed beta.</strong> Share only what you are comfortable sharing. Distances and exact live locations are not exposed.</div>
+      {siteNotice&&<div className="notice"><strong>{siteNotice.notice_title}</strong> {siteNotice.notice_message}</div>}
+      {siteNoticeError&&<section className="panel" role="alert">
+        <p>Unable to load the site notice: {siteNoticeError}</p>
+      </section>}
       {adminRoleError&&<section className="panel" role="alert"><h2>Admin access check failed</h2><p>{adminRoleError}</p></section>}
       {adminOpen&&adminRole&&<Suspense fallback={<div className="loading" role="status">Loading admin tools…</div>}>
         <AdminDashboard role={adminRole}/>

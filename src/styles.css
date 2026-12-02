@@ -164,6 +164,25 @@ h3 {
 .bar .brand img {
   width: 180px;
 }
+.app-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .55rem;
+}
+.app-beta-pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: .3rem .55rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-ink);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  line-height: 1;
+}
 
 /* --- Panel --- */
 

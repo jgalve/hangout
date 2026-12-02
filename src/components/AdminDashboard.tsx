@@ -4,8 +4,9 @@ import {FeaturedHangoutCard,getOpenStreetMapUrl} from './FeaturedHangoutCard'
 import type {FeaturedHangout} from './FeaturedHangoutCard'
 
 type AdminRole='admin'|'moderator'
-type DashboardTab='overview'|'users'|'reports'|'verification'|'featured'
+type DashboardTab='overview'|'users'|'reports'|'verification'|'featured'|'notice'
 type FeaturedPlace={id:string;name:string;display_name:string;osm_type:string|null;osm_id:string|null;lat:number;lon:number}
+type SiteNoticeConfig={notice_title:string;notice_message:string;is_visible:boolean;updated_at:string}
 type Stats={
   total_users:number
   enabled_users:number
@@ -77,6 +78,12 @@ const emptyFeaturedHangout:FeaturedHangout={
   is_published:false,
   updated_at:'',
 }
+const emptySiteNotice:SiteNoticeConfig={
+  notice_title:'Closed beta.',
+  notice_message:'Share only what you are comfortable sharing. Distances and exact live locations are not exposed.',
+  is_visible:false,
+  updated_at:'',
+}
 const statusLabels:Record<Report['status'],string>={
   open:'Open',
   reviewing:'Reviewing',
@@ -138,6 +145,8 @@ export function AdminDashboard({role}:{role:AdminRole}){
   const [featuredPlaceError,setFeaturedPlaceError]=useState('')
   const [selectedFeaturedPlace,setSelectedFeaturedPlace]=useState<FeaturedPlace|null>(null)
   const [featuredBusy,setFeaturedBusy]=useState(false)
+  const [siteNoticeDraft,setSiteNoticeDraft]=useState<SiteNoticeConfig>(emptySiteNotice)
+  const [siteNoticeBusy,setSiteNoticeBusy]=useState(false)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
@@ -203,6 +212,13 @@ export function AdminDashboard({role}:{role:AdminRole}){
     setFeaturedPlaceSearch(selectedPlace.name)
   },[])
 
+  const loadSiteNotice=useCallback(async()=>{
+    const {data,error:rpcError}=await supabase!.rpc('admin_get_site_notice')
+    if(rpcError)throw new Error(rpcError.message)
+    const rows=(data||[]) as SiteNoticeConfig[]
+    setSiteNoticeDraft(rows[0]||emptySiteNotice)
+  },[])
+
   async function searchFeaturedPlaces(){
     const query=featuredPlaceSearch.trim()
     setFeaturedPlaceResults([])
@@ -262,12 +278,13 @@ export function AdminDashboard({role}:{role:AdminRole}){
       if(activeTab==='reports')await loadReports(reportFilter)
       if(activeTab==='verification')await loadVerifications()
       if(activeTab==='featured'&&role==='admin')await loadFeaturedHangout()
+      if(activeTab==='notice'&&role==='admin')await loadSiteNotice()
     }catch(loadError){
       setError(loadError instanceof Error?loadError.message:'Unable to load admin data.')
     }finally{
       setLoading(false)
     }
-  },[activeTab,loadFeaturedHangout,loadReports,loadStats,loadUsers,loadVerifications,reportFilter,role,submittedSearch,userOffset])
+  },[activeTab,loadFeaturedHangout,loadReports,loadSiteNotice,loadStats,loadUsers,loadVerifications,reportFilter,role,submittedSearch,userOffset])
 
   useEffect(()=>{void refreshCurrentTab()},[refreshCurrentTab])
 
@@ -363,6 +380,33 @@ export function AdminDashboard({role}:{role:AdminRole}){
       setError(getErrorMessage(saveError,'Unable to save the featured hangout.'))
     }finally{
       setFeaturedBusy(false)
+    }
+  }
+
+  async function saveSiteNotice(event:FormEvent<HTMLFormElement>){
+    event.preventDefault()
+    setError('')
+    setNotice('')
+    const title=siteNoticeDraft.notice_title.trim()
+    const message=siteNoticeDraft.notice_message.trim()
+    if(!title||title.length>80||!message||message.length>500){
+      setError('Enter a heading of up to 80 characters and a message of up to 500 characters.')
+      return
+    }
+    setSiteNoticeBusy(true)
+    try{
+      const {error:saveError}=await supabase!.rpc('admin_save_site_notice',{
+        p_notice_title:title,
+        p_notice_message:message,
+        p_is_visible:siteNoticeDraft.is_visible,
+      })
+      if(saveError)throw new Error(saveError.message)
+      await loadSiteNotice()
+      setNotice(siteNoticeDraft.is_visible?'Site notice saved and shown to signed-in users.':'Site notice saved and hidden.')
+    }catch(saveError){
+      setError(getErrorMessage(saveError,'Unable to save the site notice.'))
+    }finally{
+      setSiteNoticeBusy(false)
     }
   }
 
@@ -548,6 +592,7 @@ export function AdminDashboard({role}:{role:AdminRole}){
         <button type="button" aria-pressed={activeTab==='overview'} onClick={()=>chooseTab('overview')}>Overview</button>
         <button type="button" aria-pressed={activeTab==='users'} onClick={()=>chooseTab('users')}>Users</button>
         <button type="button" aria-pressed={activeTab==='featured'} onClick={()=>chooseTab('featured')}>Featured hangout</button>
+        <button type="button" aria-pressed={activeTab==='notice'} onClick={()=>chooseTab('notice')}>Site notice</button>
       </>}
       <button type="button" aria-pressed={activeTab==='reports'} onClick={()=>chooseTab('reports')}>Reports</button>
       <button type="button" aria-pressed={activeTab==='verification'} onClick={()=>chooseTab('verification')}>ID verification</button>
@@ -721,6 +766,48 @@ export function AdminDashboard({role}:{role:AdminRole}){
           promo_cta_url:getOptionalHttpsUrl(featuredDraft.promo_cta_url)||null,
         }} preview/>
       </section>}
+    </section>}
+
+    {!loading&&activeTab==='notice'&&role==='admin'&&<section className="admin-featured" aria-labelledby="site-notice-heading">
+      <h2 id="site-notice-heading">Signed-in site notice</h2>
+      <p>Edit the banner shown above signed-in pages. It is hidden unless you enable visibility and save.</p>
+      <form className="admin-featured-form" onSubmit={event=>void saveSiteNotice(event)}>
+        <label htmlFor="site-notice-title">Notice heading
+          <input
+            id="site-notice-title"
+            value={siteNoticeDraft.notice_title}
+            onChange={event=>setSiteNoticeDraft(current=>({...current,notice_title:event.target.value}))}
+            maxLength={80}
+            required
+          />
+        </label>
+        <label htmlFor="site-notice-message">Notice message
+          <textarea
+            id="site-notice-message"
+            value={siteNoticeDraft.notice_message}
+            onChange={event=>setSiteNoticeDraft(current=>({...current,notice_message:event.target.value}))}
+            maxLength={500}
+            required
+          />
+          <span className="fine">{siteNoticeDraft.notice_message.length}/500 characters</span>
+        </label>
+        <label className="admin-featured-check">
+          <input
+            type="checkbox"
+            checked={siteNoticeDraft.is_visible}
+            onChange={event=>setSiteNoticeDraft(current=>({...current,is_visible:event.target.checked}))}
+          />
+          Show notice on signed-in pages
+        </label>
+        <p className="fine" role="status">
+          Visibility: <strong>{siteNoticeDraft.is_visible?'Visible':'Hidden'}</strong>
+        </p>
+        <div className="admin-actions">
+          <button type="submit" className="primary" disabled={siteNoticeBusy}>
+            {siteNoticeBusy?'Saving…':'Save site notice'}
+          </button>
+        </div>
+      </form>
     </section>}
 
     {!loading&&activeTab==='users'&&role==='admin'&&<section aria-labelledby="users-heading">

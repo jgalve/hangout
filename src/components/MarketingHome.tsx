@@ -105,7 +105,7 @@ export function MarketingHome(){
         </div>
         <p>Find people who share your interests and the places you love.</p>
         <nav aria-label="Footer navigation"><a href="#how-it-works">How it works</a><a href="#safety">Safety</a><a href="/privacy-policy.html">Privacy Policy</a><a href="/data-deletion.html">Data Deletion</a><a href="#signup">Sign up</a><a href="#login">Log in</a></nav>
-        <small>Closed beta. Features and availability may change.</small>
+        <small>Beta version. Features and availability may change.</small>
       </div>
     </footer>
   </div>

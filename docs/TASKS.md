@@ -4,6 +4,18 @@ Use this lightweight template per feature.
 
 ## Pending and deferred follow-ups
 
+### Admin-managed signed-in site notice
+- Status: App implementation and database migration complete; pgTAP pending
+- Goal: Let admins edit the signed-in notice heading and message and control whether it is visible; default to hidden.
+- Acceptance criteria:
+  - [x] Add an admin-only editor for notice heading, message, and visibility.
+  - [x] Serve the notice only to active signed-in users and hide it unless enabled.
+  - [x] Default the configuration to hidden and add authorization/default-state database coverage.
+  - [x] Apply migration 032 to the linked Supabase project and verify its default-hidden state and privileges.
+  - [ ] Run the site notice pgTAP test.
+- Files: `src/App.tsx`, `src/components/AdminDashboard.tsx`, `supabase/migrations/032_admin_site_notice.sql`, `supabase/tests/database/site_notice.test.sql`, `docs/UX-FLOWS.md`
+- QA results: `npm run build` and `git diff --check` passed. Remote verification confirmed migration 032 is recorded, visibility defaults to false, authenticated users cannot read the settings table directly, and anon cannot execute the notice RPC. The pgTAP runner was not run because it requires Docker Desktop.
+
 ### Shared place catalog authorization hardening
 - Status: In review
 - Goal: Prevent users from changing shared place identities or coordinates and remove direct client access to place writes.
