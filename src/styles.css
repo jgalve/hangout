@@ -542,6 +542,10 @@ header button {
   border-radius: var(--radius-md);
   padding: .45rem .8rem;
 }
+.mobile-menu-toggle,
+.mobile-account-menu {
+  display: none;
+}
 
 /* --- Account controls --- */
 
@@ -1363,7 +1367,10 @@ header button {
   grid-area: name;
   min-width: 0;
   overflow-wrap: anywhere;
+  color: var(--color-secondary-strong);
   font-size: .88rem;
+  text-decoration: underline;
+  text-underline-offset: .15em;
 }
 .hangout-ranking-count {
   grid-area: count;
@@ -2319,19 +2326,74 @@ header button {
 
 @media (max-width: 900px) {
   .bar {
-    display: flex;
-    align-items: flex-start;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
     gap: .5rem;
-    padding: .6rem 0;
-    flex-wrap: wrap;
+    min-height: 0;
+    padding: .5rem 0;
+  }
+  .mobile-menu-toggle {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+  }
+  .mobile-menu-toggle svg {
+    width: 22px;
+    height: 22px;
+  }
+  .app-brand {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
   }
   .header-actions {
-    margin-left: auto;
+    display: none;
   }
   .app-nav {
-    order: 3;
-    width: 100%;
+    grid-column: 1 / -1;
+    grid-row: 2;
     justify-content: center;
+  }
+  .mobile-account-menu {
+    position: absolute;
+    top: calc(.5rem + 44px);
+    right: 0;
+    z-index: 60;
+    display: grid;
+    gap: .5rem;
+    width: min(18rem, calc(100vw - 2rem));
+    padding: .75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: 0 8px 24px rgba(35, 32, 28, .12);
+  }
+  .mobile-account-menu[hidden] {
+    display: none;
+  }
+  .mobile-account-identity {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: .65rem;
+    padding: 0 .1rem .5rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .mobile-account-identity .account-name {
+    min-width: 0;
+    max-width: none;
+  }
+  .mobile-account-menu .admin-toggle,
+  .mobile-account-menu .logout-button {
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
   }
 }
 
@@ -2422,20 +2484,6 @@ header button {
   }
   .bar .brand img {
     width: clamp(155px, 50vw, 180px);
-  }
-  .header-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .account-controls {
-    gap: .45rem;
-  }
-  .account-name {
-    max-width: min(32vw, 130px);
-  }
-  .bar > button {
-    min-height: 44px;
-    padding: .4rem .65rem;
   }
   .app-nav {
     position: fixed;

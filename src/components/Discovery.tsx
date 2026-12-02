@@ -140,10 +140,17 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
               :pinnedPlacesLoading?'Checking…'
                 :pinnedPlacesError?'Unavailable'
                   :pinnedPlaces.length>=5?'Limit reached':'Pin hangout'
+            const mapUrl=`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.place_name)}`
             return <li key={place.place_id}>
             <div className="hangout-ranking-row">
               <span className="hangout-ranking-position">{place.ranking_position}</span>
-              <strong className="hangout-ranking-place-name">{place.place_name}</strong>
+              <a
+                className="hangout-ranking-place-name"
+                href={mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`View ${place.place_name} on Google Maps (opens in a new tab)`}
+              >{place.place_name}</a>
               <span className="hangout-ranking-count">{place.user_count} {place.user_count===1?'user':'users'}</span>
               {alreadyPinned?<span className="hangout-ranking-pinned">Pinned</span>
                 :<button className="secondary hangout-ranking-pin" type="button" disabled={pinDisabled}

@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useState} from 'react'
+import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import type {Session} from '@supabase/supabase-js'
 import {configured,supabase} from './lib/supabase'
 import {Auth,CompleteSocialSignup,PasswordRecovery} from './components/Auth'
@@ -42,6 +42,9 @@ export default function App(){
   const [adminRole,setAdminRole]=useState<AdminRole|null>(null)
   const [adminRoleError,setAdminRoleError]=useState('')
   const [adminOpen,setAdminOpen]=useState(false)
+  const [mobileMenuOpen,setMobileMenuOpen]=useState(false)
+  const mobileMenuToggleRef=useRef<HTMLButtonElement>(null)
+  const mobileAccountMenuRef=useRef<HTMLDivElement>(null)
   const [siteNotice,setSiteNotice]=useState<SiteNotice|null>(null)
   const [siteNoticeError,setSiteNoticeError]=useState('')
   const [headerProfile,setHeaderProfile]=useState<{userId:string;firstName:string;photoUrl:string|null}|null>(null)
@@ -56,6 +59,34 @@ export default function App(){
     window.addEventListener('hashchange',onHashChange)
     return()=>window.removeEventListener('hashchange',onHashChange)
   },[])
+
+  useEffect(()=>{
+    if(!mobileMenuOpen)return
+    const closeOnEscape=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'){
+        setMobileMenuOpen(false)
+        mobileMenuToggleRef.current?.focus()
+      }
+    }
+    const closeOnOutsideClick=(event:PointerEvent)=>{
+      if(event.target instanceof Node
+        &&!mobileAccountMenuRef.current?.contains(event.target)
+        &&!mobileMenuToggleRef.current?.contains(event.target)){
+        setMobileMenuOpen(false)
+      }
+    }
+    const closeOnDesktop=()=>{
+      if(window.innerWidth>900)setMobileMenuOpen(false)
+    }
+    window.addEventListener('keydown',closeOnEscape)
+    document.addEventListener('pointerdown',closeOnOutsideClick)
+    window.addEventListener('resize',closeOnDesktop)
+    return()=>{
+      window.removeEventListener('keydown',closeOnEscape)
+      document.removeEventListener('pointerdown',closeOnOutsideClick)
+      window.removeEventListener('resize',closeOnDesktop)
+    }
+  },[mobileMenuOpen])
 
   useEffect(()=>{
     if(!supabase){setReady(true);return}
@@ -226,12 +257,25 @@ export default function App(){
   return <>
     <header>
       <div className="bar">
+        <button
+          ref={mobileMenuToggleRef}
+          className="mobile-menu-toggle"
+          type="button"
+          aria-label={mobileMenuOpen?'Close account menu':'Open account menu'}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-account-menu"
+          onClick={()=>setMobileMenuOpen(value=>!value)}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            {mobileMenuOpen?<path d="m6 6 12 12M18 6 6 18"/>:<path d="M4 6h16M4 12h16M4 18h16"/>}
+          </svg>
+        </button>
         <div className="app-brand">
           <span className="brand"><img src="/hangout-logo.png" alt="HangOut"/></span>
           <span className="app-beta-pill">BETA</span>
         </div>
         <nav className="app-nav" aria-label="Main navigation">
-          {appTabs.map(item=><button key={item.id} type="button" className={tab===item.id?'active':''} aria-label={item.label} aria-current={tab===item.id?'page':undefined} onClick={()=>{setAdminOpen(false);setTab(item.id)}}>
+          {appTabs.map(item=><button key={item.id} type="button" className={tab===item.id?'active':''} aria-label={item.label} aria-current={tab===item.id?'page':undefined} onClick={()=>{setMobileMenuOpen(false);setAdminOpen(false);setTab(item.id)}}>
             <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{item.path}</svg>
             <span className="app-nav-label">{item.label}</span>
           </button>)}
@@ -245,6 +289,32 @@ export default function App(){
             <span className="account-name">Hi, {displayName}</span>
             <button className="logout-button" type="button" onClick={()=>supabase!.auth.signOut()}>Log out</button>
           </div>
+        </div>
+        <div ref={mobileAccountMenuRef} id="mobile-account-menu" className="mobile-account-menu" hidden={!mobileMenuOpen}>
+          <div className="mobile-account-identity">
+            {displayedHeaderProfile?.photoUrl
+              ?<img className="account-avatar" src={displayedHeaderProfile.photoUrl} alt=""/>
+              :<span className="account-avatar-fallback" aria-hidden="true">{displayName.charAt(0).toUpperCase()}</span>}
+            <span className="account-name">Hi, {displayName}</span>
+          </div>
+          {adminRole&&<button
+            className="secondary admin-toggle"
+            type="button"
+            aria-pressed={adminOpen}
+            onClick={()=>{
+              setMobileMenuOpen(false)
+              setAdminOpen(value=>!value)
+              mobileMenuToggleRef.current?.focus()
+            }}
+          >Admin</button>}
+          <button
+            className="logout-button"
+            type="button"
+            onClick={()=>{
+              setMobileMenuOpen(false)
+              void supabase!.auth.signOut()
+            }}
+          >Log out</button>
         </div>
       </div>
     </header>

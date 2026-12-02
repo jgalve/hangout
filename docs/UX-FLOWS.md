@@ -90,6 +90,7 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 
 ## Responsive considerations
 - Mobile (up to 600px): Keep app pages single-column, use a 0.5rem page gutter and compact panel/card padding, and reduce vertical gaps. Keep primary app navigation fixed to the bottom as icon-only controls with accessible names, safe-area padding, and enough reserved content space to prevent overlap. Keep buttons, navigation, and form controls at least 44px tall. Allow long content to wrap; use horizontal scrolling only for compact navigational lists such as the match picker.
+- Tablet portrait and narrower: Align the signed-in logo to the left and show an account-menu toggle on the right. The menu contains the signed-in account, Admin when authorized, and Log out; it does not duplicate the app tabs. Keep the app tabs in the horizontal header navigation on tablet and in the fixed bottom icon navigation on mobile.
 - Tablet (from 760px): Use available width for two-column content where useful, including Discover cards.
 - Desktop (from 1024px): Use three-column Discover cards; at 1200px and wider use four columns. Cap the app shell at 1440px.
 - New screens and components must follow the shared breakpoints and compact-mobile sizing in `src/styles.css` and `docs/DESIGN-SYSTEM.md`. Check narrow (320–375px), tablet, and desktop widths; avoid horizontal overflow and preserve touch target sizes.
