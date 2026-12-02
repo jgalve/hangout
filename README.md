@@ -385,7 +385,7 @@ After applying migrations through `026`, create five synthetic development accou
 2. Run `npm run seed:makati`.
 3. Pin either shared place to your own profile to see the seed accounts in Discover.
 
-The script is idempotent and uses synthetic avatar illustrations rather than real people's photos. Generated account passwords are not saved or printed; the accounts are for discovery test data, not sign-in. Remove the `hangout-seed-01@example.com` through `hangout-seed-05@example.com` Auth users from the development project when finished.
+The script is idempotent, updates these fictional first names and sample bios, and uploads the five supplied portraits. Their PNG originals are in `public/dummy`; JPEG copies in `scripts/seed-photos` match the `profile-photos` bucket's accepted format. Generated account passwords are not saved or printed; the accounts are for discovery test data, not sign-in. Remove the `hangout-seed-01@example.com` through `hangout-seed-05@example.com` Auth users from the development project when finished.
 
 Configure Supabase Auth:
 

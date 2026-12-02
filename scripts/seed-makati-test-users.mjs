@@ -17,10 +17,17 @@ function parseEnv(contents){
   }))
 }
 
-function avatarDataUrl(name,color){
-  const initial=name.slice(0,1).toUpperCase()
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" rx="48" fill="${color}"/><circle cx="200" cy="155" r="76" fill="#fbf7f1"/><path d="M66 400c10-102 59-153 134-153s124 51 134 153" fill="#fbf7f1"/><text x="200" y="185" text-anchor="middle" font-family="sans-serif" font-size="80" font-weight="700" fill="#292a24">${initial}</text></svg>`
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+async function uploadSeedAvatar(supabase,userId,filename){
+  const contents=await readFile(new URL(`./seed-photos/${filename}`,import.meta.url))
+  const path=`${userId}/seed-avatar.jpg`
+  const {error}=await supabase.storage.from('profile-photos').upload(
+    path,
+    new Blob([contents],{type:'image/jpeg'}),
+    {cacheControl:'3600',contentType:'image/jpeg',upsert:true},
+  )
+  if(error)throw new Error(`Could not upload the portrait for ${userId}. ${error.message}`)
+  const {data}=supabase.storage.from('profile-photos').getPublicUrl(path)
+  return `${data.publicUrl}?v=${Date.now()}`
 }
 
 async function findGeoapifyPlace(supabase,osmId,name){
@@ -65,11 +72,11 @@ async function main(){
   ]
 
   const seeds=[
-    {name:'Test Alex',email:'hangout-seed-01@example.com',bio:'Test profile: coffee walks and weekend markets.',interests:['Coffee','Markets'],hangout_personality:['Coffee','Explore','Markets'],color:'#e8b95b',birth_date:'1996-04-12'},
-    {name:'Test Bea',email:'hangout-seed-02@example.com',bio:'Test profile: live music and trying new food spots.',interests:['Live music','Food spots'],hangout_personality:['Music','Foodie','Nightlife'],color:'#b8c3a8',birth_date:'1994-09-23'},
-    {name:'Test Chris',email:'hangout-seed-03@example.com',bio:'Test profile: books, parks, and slow mornings.',interests:['Books','Outdoors'],hangout_personality:['Parks','Culture','Nature'],color:'#e6c6a8',birth_date:'1998-02-08'},
-    {name:'Test Dani',email:'hangout-seed-04@example.com',bio:'Test profile: art, culture, and good coffee.',interests:['Art & culture','Coffee'],hangout_personality:['Culture','Coffee','Community'],color:'#d9b8a5',birth_date:'1993-07-17'},
-    {name:'Test Eli',email:'hangout-seed-05@example.com',bio:'Test profile: fitness, dogs, and exploring Makati.',interests:['Fitness','Dogs'],hangout_personality:['Fitness','Explore','Games'],color:'#c6d0b8',birth_date:'1997-11-30'},
+    {name:'Mika',email:'hangout-seed-01@example.com',bio:'Slow mornings, neighborhood coffee, and weekend markets.',interests:['Coffee','Markets'],hangout_personality:['Coffee','Explore','Markets'],avatar:'mika.jpg',birth_date:'1996-04-12'},
+    {name:'Rafael',email:'hangout-seed-02@example.com',bio:'Always up for live music and finding a new place to eat.',interests:['Live music','Food spots'],hangout_personality:['Music','Foodie','Nightlife'],avatar:'rafael.jpg',birth_date:'1994-09-23'},
+    {name:'Bianca',email:'hangout-seed-03@example.com',bio:'Books, parks, and a quiet café are my kind of Saturday.',interests:['Books','Outdoors'],hangout_personality:['Parks','Culture','Nature'],avatar:'bianca.jpg',birth_date:'1998-02-08'},
+    {name:'Nico',email:'hangout-seed-04@example.com',bio:'I like local art, good coffee, and wandering somewhere new.',interests:['Art & culture','Coffee'],hangout_personality:['Culture','Coffee','Community'],avatar:'nico.jpg',birth_date:'1993-07-17'},
+    {name:'Camille',email:'hangout-seed-05@example.com',bio:'Morning walks, good coffee, and discovering Makati one block at a time.',interests:['Fitness','Dogs'],hangout_personality:['Fitness','Explore','Games'],avatar:'camille.jpg',birth_date:'1997-11-30'},
   ]
 
   const {data:userPage,error:listError}=await supabase.auth.admin.listUsers({page:1,perPage:1000})
@@ -89,12 +96,18 @@ async function main(){
       user=data.user
     }
 
+    const {error:userUpdateError}=await supabase.auth.admin.updateUserById(user.id,{
+      user_metadata:{...(user.user_metadata||{}),first_name:seed.name},
+    })
+    if(userUpdateError)throw new Error(`Could not update the name for ${seed.email}. ${userUpdateError.message}`)
+
+    const photoUrl=await uploadSeedAvatar(supabase,user.id,seed.avatar)
     const {error:profileError}=await supabase.from('profiles').upsert({
       id:user.id,
       first_name:seed.name,
       birth_date:seed.birth_date,
       bio:seed.bio,
-      photo_url:avatarDataUrl(seed.name,seed.color),
+      photo_url:photoUrl,
       interests:seed.interests,
       hangout_personality:seed.hangout_personality,
       additional_photo_urls:[null,null],
@@ -120,7 +133,7 @@ async function main(){
       if(pinError)throw new Error(`Could not pin a shared test place for ${seed.email}. ${pinError.message}`)
     }
 
-    console.log(`Seeded ${seed.name} (${seed.email})`)
+    console.log(`Seeded ${seed.name} with an uploaded portrait (${seed.email})`)
   }
 
   console.log('Done. Five development test profiles share Ayala Triangle Gardens and Festival Alabang.')
