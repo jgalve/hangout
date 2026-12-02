@@ -647,6 +647,35 @@ header button {
 }
 
 /* ==========================================================================
+   18. Secondary & link buttons
+   ========================================================================== */
+
+.secondary {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: .75rem 1.25rem;
+  font-weight: 700;
+}
+.link {
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  color: var(--color-danger-strong);
+}
+.location-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: .15rem 0 .4rem;
+  padding: .35rem 0;
+}
+.location-link:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+/* ==========================================================================
    11. Admin
    ========================================================================== */
 
@@ -1853,35 +1882,6 @@ header button {
 }
 .candidate .actions button {
   flex: 1;
-}
-
-/* ==========================================================================
-   18. Secondary & link buttons
-   ========================================================================== */
-
-.secondary {
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  padding: .75rem 1.25rem;
-  font-weight: 700;
-}
-.link {
-  border: 0;
-  background: transparent;
-  text-decoration: underline;
-  color: var(--color-danger-strong);
-}
-.location-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin: .15rem 0 .4rem;
-  padding: .35rem 0;
-}
-.location-link:disabled {
-  cursor: wait;
-  opacity: .7;
 }
 
 /* ==========================================================================
