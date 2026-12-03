@@ -257,9 +257,6 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
     {pinFeedback&&<p className={pinFeedback.isError?'hangout-ranking-error':'fine'} role={pinFeedback.isError?'alert':'status'}>{pinFeedback.message}</p>}
     {compatibilityError&&<p className="hangout-ranking-error" role="alert">Compatibility estimates are unavailable: {compatibilityError}</p>}
     {compatibilityLoading&&items.length>0&&<p className="fine" role="status">Calculating compatibility estimates…</p>}
-    {visibleItems.length>0&&<p className="compatibility-note">
-      Estimate uses personality overlap (45%), dating intention (15%), shared places (10%), and zodiac pairing points scaled to 30% (for fun). It does not affect discovery order or matching.
-    </p>}
     {items.length>0?visibleItems.length>0?<div className="candidate-grid">
       {visibleItems.map(person=>{
         const compatibilityScore=compatibilityProfile
@@ -312,6 +309,9 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
         <div className="actions"><button className="secondary notNow" onClick={()=>swipe(person,'pass')}>Not now</button><button className="primary" onClick={()=>swipe(person,'like')}>Interested</button></div>
       </article>})}
     </div>:<p>No discoverable people in this list share this place. Choose another place or select “All places.”</p>:<p>{msg||'Loading candidates…'}</p>}
+    {visibleItems.length>0&&<p className="compatibility-note">
+      Compatibility estimate uses personality overlap (45%), dating intention (15%), shared places (10%), and zodiac pairing points scaled to 30% (for fun). It does not affect discovery order or matching.
+    </p>}
     <button className="link discover-refresh" type="button" onClick={()=>{void load();void loadCompatibilityProfile();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout()}}>
       <RefreshCw className="discover-refresh-icon" size={18} aria-hidden="true"/>
       Refresh candidates
