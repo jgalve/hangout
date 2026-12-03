@@ -1659,6 +1659,7 @@ header button {
   font-size: .9rem;
   font-weight: 700;
   text-decoration: underline;
+  display: none;
 }
 .compatibility-summary {
   display: grid;
@@ -1694,10 +1695,10 @@ header button {
   background: var(--color-secondary);
 }
 .compatibility-note {
-  max-width: 70ch;
+  max-width: 80ch;
   margin: .75rem auto .5rem;
   color: var(--color-muted);
-  font-size: .8rem;
+  font-size: .7rem;
   text-align: center;
 }
 .candidate-gallery {
@@ -1760,7 +1761,7 @@ header button {
   background: var(--color-accent-soft);
   border-radius: 999px;
   padding: .25rem .7rem;
-  font-size: .9rem;
+  font-size: .8rem;
 }
 
 /* --- Profile photos --- */
@@ -1913,13 +1914,14 @@ header button {
   text-align: left;
 }
 .candidate-place {
-  padding: .65rem .5rem;
+  padding: .5rem .5rem;
   border-top: 1px solid var(--color-border);
 }
 .candidate-place-name {
   display: flex;
   align-items: center;
   gap: .55rem;
+  font-size: 0.9rem;
 }
 .candidate-place-name svg {
   flex: 0 0 22px;
@@ -1955,6 +1957,8 @@ header button {
 }
 .candidate .actions button {
   flex: 1;
+  padding: 7px;
+  font-size: 0.9rem;
 }
 
 /* ==========================================================================
@@ -2793,7 +2797,7 @@ header button {
   }
   .interest-chips li {
     padding: .2rem .55rem;
-    font-size: .82rem;
+    font-size: .72rem;
   }
   .candidate-place {
     padding: .55rem .35rem;
