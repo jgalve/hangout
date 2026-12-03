@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
+    "test:compatibility": "node --test tests/profileCompatibility.test.mjs",
     "db:start": "supabase start",
     "test:db": "supabase test db",
     "seed:makati": "node scripts/seed-makati-test-users.mjs"

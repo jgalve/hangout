@@ -657,7 +657,9 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
       </div>
       <p className="fine photo-upload-note">JPEG, PNG, or WebP · up to 8 MB. Photos are re-encoded and may appear in discovery.</p>
     </section>
-    {loading?<p aria-live="polite">Loading profile…</p>:<form className="profile-form" onSubmit={save}>
+    {loading?<div className="profile-loading" role="status" aria-label="Loading profile">
+      <span className="loading-spinner" aria-hidden="true"/>
+    </div>:<form className="profile-form" onSubmit={save}>
       <label>First name<input name="first_name" value={firstName} onChange={e=>setFirstName(e.target.value)} required maxLength={50}/></label>
       <label>Birth date<input name="birth_date" type="date" value={birthDate} onChange={e=>setBirthDate(e.target.value)} required/></label>
       {birthDate&&<p className="profile-derived" aria-live="polite">

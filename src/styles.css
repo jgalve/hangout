@@ -96,6 +96,7 @@ button {
 textarea::placeholder {
   font-size: 0.8rem;
 }
+:focus, :focus-visible {outline: none;}
 
 /* ==========================================================================
    3. Typography
@@ -656,6 +657,11 @@ header button {
   border-top-color: var(--color-secondary-strong);
   border-radius: 50%;
   animation: loading-spinner-rotate .8s linear infinite;
+}
+.profile-loading {
+  display: grid;
+  min-height: 8rem;
+  place-items: center;
 }
 @keyframes loading-spinner-rotate {
   to { transform: rotate(360deg); }
@@ -1653,6 +1659,46 @@ header button {
   font-size: .9rem;
   font-weight: 700;
   text-decoration: underline;
+}
+.compatibility-summary {
+  display: grid;
+  gap: .35rem;
+  margin-top: .65rem;
+  padding: .55rem .65rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  text-align: left;
+}
+.compatibility-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.compatibility-heading strong {
+  color: var(--color-secondary-strong);
+  white-space: nowrap;
+}
+.compatibility-meter {
+  height: .45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+.compatibility-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-secondary);
+}
+.compatibility-note {
+  max-width: 70ch;
+  margin: .75rem auto 0;
+  color: var(--color-muted);
+  font-size: .8rem;
+  text-align: center;
 }
 .candidate-gallery {
   display: flex;

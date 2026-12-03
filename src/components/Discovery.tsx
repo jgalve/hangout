@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react'
 import {RefreshCw} from 'lucide-react'
 import {supabase} from '../lib/supabase'
+import {calculateCompatibilityScore} from '../lib/profileCompatibility.js'
 import {pinProfilePlace} from '../lib/profilePlaces'
 import {getPersonalityLabels,ProfileDialog} from './ProfileDialog'
 import {FeaturedHangoutCard} from './FeaturedHangoutCard'
@@ -8,6 +9,7 @@ import {DiscoveryShare} from './DiscoveryShare'
 import type {FeaturedHangout} from './FeaturedHangoutCard'
 import type {FeaturedPinState} from './FeaturedHangoutCard'
 import type {ViewableProfile} from './ProfileDialog'
+import type {CompatibilityProfile} from '../lib/profileCompatibility.js'
 type RankedHangout={category:'popular'|'trending';ranking_position:number;place_id:string;place_name:string;user_count:number}
 type PinnedPlace={place_id:string;position:number}
 type Candidate=ViewableProfile
@@ -15,6 +17,9 @@ type Candidate=ViewableProfile
 export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
   const [items,setItems]=useState<Candidate[]>([])
   const [msg,setMsg]=useState('')
+  const [compatibilityProfile,setCompatibilityProfile]=useState<CompatibilityProfile|null>(null)
+  const [compatibilityLoading,setCompatibilityLoading]=useState(true)
+  const [compatibilityError,setCompatibilityError]=useState('')
   const [selected,setSelected]=useState<Candidate|null>(null)
   const [selectedPlace,setSelectedPlace]=useState('')
   const [rankings,setRankings]=useState<RankedHangout[]>([])
@@ -37,6 +42,35 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
     const {data,error}=await supabase!.rpc('discover_candidates',{limit_count:20})
     setItems(data||[])
     setMsg(error?.message||(!(data||[]).length?'No new people yet. Pin popular places or check back later.':''))
+  }
+
+  async function loadCompatibilityProfile(){
+    setCompatibilityLoading(true)
+    setCompatibilityProfile(null)
+    setCompatibilityError('')
+    const {data,error}=await supabase!.from('profiles')
+      .select('birth_date,hangout_personality,custom_hangout_personality,dating_intention')
+      .eq('id',userId)
+      .maybeSingle()
+    if(error){
+      setCompatibilityProfile(null)
+      setCompatibilityError(error.message)
+      setCompatibilityLoading(false)
+      return
+    }
+    if(!data){
+      setCompatibilityProfile(null)
+      setCompatibilityError('Your profile details could not be found.')
+      setCompatibilityLoading(false)
+      return
+    }
+    setCompatibilityProfile({
+      birth_date:data.birth_date,
+      hangout_personality:data.hangout_personality||[],
+      custom_hangout_personality:data.custom_hangout_personality,
+      dating_intention:data.dating_intention,
+    })
+    setCompatibilityLoading(false)
   }
 
   async function loadRankings(){
@@ -163,7 +197,7 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
     </section>
   }
 
-  useEffect(()=>{void load();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout()},[userId])
+  useEffect(()=>{void load();void loadCompatibilityProfile();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout()},[userId])
 
   const featuredPinState:FeaturedPinState|undefined=featuredHangout?.place_id
     ?pinnedPlaces.some(place=>place.place_id===featuredHangout.place_id)?'pinned'
@@ -221,8 +255,17 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
     </section>
     {pinnedPlacesError&&<p className="hangout-ranking-error" role="alert">Unable to check your pinned hangouts: {pinnedPlacesError}</p>}
     {pinFeedback&&<p className={pinFeedback.isError?'hangout-ranking-error':'fine'} role={pinFeedback.isError?'alert':'status'}>{pinFeedback.message}</p>}
+    {compatibilityError&&<p className="hangout-ranking-error" role="alert">Compatibility estimates are unavailable: {compatibilityError}</p>}
+    {compatibilityLoading&&items.length>0&&<p className="fine" role="status">Calculating compatibility estimates…</p>}
+    {visibleItems.length>0&&<p className="compatibility-note">
+      Estimate uses personality overlap (45%), dating intention (15%), shared places (10%), and zodiac pairing points scaled to 30% (for fun). It does not affect discovery order or matching.
+    </p>}
     {items.length>0?visibleItems.length>0?<div className="candidate-grid">
-      {visibleItems.map(person=><article className="candidate" key={person.id}>
+      {visibleItems.map(person=>{
+        const compatibilityScore=compatibilityProfile
+          ?calculateCompatibilityScore(compatibilityProfile,person)
+          :null
+        return <article className="candidate" key={person.id}>
         <button className="candidate-open" type="button" onClick={()=>setSelected(person)} aria-label={`View ${person.first_name}'s full profile`}>
           <span className="sr-only">View {person.first_name}'s full profile</span>
         </button>
@@ -238,6 +281,23 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
           </div>}
         <span className="candidate-profile-hint">View full profile</span>
         {person.is_verified&&<span className="verification-badge" aria-label="Verified: a HangOut admin or moderator reviewed a government-issued photo ID">Verified</span>}
+        <div className="compatibility-summary">
+          <div className="compatibility-heading">
+            <span>Compatibility</span>
+            <strong>{compatibilityLoading?'Calculating…':compatibilityScore===null?'Unavailable':`${compatibilityScore}%`}</strong>
+          </div>
+          {compatibilityScore!==null&&<div
+            className="compatibility-meter"
+            role="meter"
+            aria-label={`Compatibility estimate with ${person.first_name}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={compatibilityScore}
+            aria-valuetext={`${compatibilityScore} percent; zodiac is for fun`}
+          >
+            <span className="compatibility-meter-fill" style={{width:`${compatibilityScore}%`}}/>
+          </div>}
+        </div>
         {getPersonalityLabels(person).length>0&&<ul className="interest-chips" aria-label={`${person.first_name}'s hangout personality`}>{getPersonalityLabels(person).map(personality=><li key={personality}>{personality}</li>)}</ul>}
         <ul className="shared-places" aria-label={`Places shared with ${person.first_name}`}>
           {person.shared_places.map(place=><li className="candidate-place" key={place.id}>
@@ -250,9 +310,9 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
           </li>)}
         </ul>
         <div className="actions"><button className="secondary notNow" onClick={()=>swipe(person,'pass')}>Not now</button><button className="primary" onClick={()=>swipe(person,'like')}>Interested</button></div>
-      </article>)}
+      </article>})}
     </div>:<p>No discoverable people in this list share this place. Choose another place or select “All places.”</p>:<p>{msg||'Loading candidates…'}</p>}
-    <button className="link discover-refresh" type="button" onClick={()=>{void load();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout()}}>
+    <button className="link discover-refresh" type="button" onClick={()=>{void load();void loadCompatibilityProfile();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout()}}>
       <RefreshCw className="discover-refresh-icon" size={18} aria-hidden="true"/>
       Refresh candidates
     </button>
