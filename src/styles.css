@@ -338,6 +338,7 @@ textarea {
   width: auto;
   margin-top: .25rem;
 }
+btnCenter {display: block; margin: 10px auto;}
 
 /* --- Primary button --- */
 
@@ -360,6 +361,8 @@ textarea {
 .status {
   min-height: 1.5rem;
   color: var(--color-danger-strong);
+  padding: 10px;
+  text-align: center;
 }
 .turnstile-captcha {
   display: flex;
@@ -641,6 +644,27 @@ header button {
 .loading {
   padding: 3rem;
 }
+.account-access-loading {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+}
+.loading-spinner {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-secondary-strong);
+  border-radius: 50%;
+  animation: loading-spinner-rotate .8s linear infinite;
+}
+@keyframes loading-spinner-rotate {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation: none;
+  }
+}
 .setup code {
   background: var(--color-surface-alt);
   padding: .1rem .3rem;
@@ -656,7 +680,8 @@ header button {
   border-radius: var(--radius-md);
   background: var(--color-surface);
   padding: .75rem 1.25rem;
-  font-weight: 700;
+  font-weight: 400;
+  color: #000;
 }
 .link {
   border: 0;
@@ -1315,6 +1340,7 @@ header button {
   flex: 0 0 auto;
 }
 .notNow {background-color: #ccc;}
+.notNow:hover {background-color: #666; color: #fff;}
 
 /* ==========================================================================
    13. Hangout rankings
@@ -2053,7 +2079,7 @@ header button {
   padding: .35rem .6rem;
 }
 .chat-head button {
-  min-height: 44px;
+  min-height: 0px;
 }
 .message-history-control {
   display: flex;

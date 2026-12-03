@@ -227,7 +227,9 @@ export default function App(){
     if(!configured)return <Setup onBack={()=>{location.hash='#home'}}/>
     return <Auth initialMode={authMode}/>
   }
-  if(accountAccess==='loading')return <div className="loading" role="status">Checking account access…</div>
+  if(accountAccess==='loading')return <div className="loading account-access-loading" role="status" aria-label="Checking account access">
+    <span className="loading-spinner" aria-hidden="true"/>
+  </div>
   if(accountAccess==='error')return <main className="shell"><section className="panel" role="alert">
     <h1>Unable to verify your account</h1><p>{accountAccessError}</p>
     <button className="secondary" onClick={()=>setAccountAccessAttempt(value=>value+1)}>Try again</button>
@@ -332,7 +334,7 @@ export default function App(){
       {tab==='discover'&&profileCheckError&&<section className="panel" role="alert"><h2>Unable to check your profile</h2><p>{profileCheckError}</p><button className="secondary" onClick={()=>setProfileCheckAttempt(x=>x+1)}>Try again</button></section>}
       {tab==='discover'&&!profileCheckLoading&&!profileCheckError&&!profileComplete&&<section className="panel" aria-labelledby="profile-setup-title">
         <h2 id="profile-setup-title">Complete your profile to get started</h2>
-        <p>Add your first name, birth date, profile photo, primary dating intention, and choose 3 to 5 hangout personalities before discovering people. You can also write a short bio and pin places to improve your matches.</p>
+        <p>Add profile details, photo, and choose up to 5 hangout places before discovering people.</p>
         <button className="primary" onClick={()=>setTab('profile')}>Set up your profile</button>
       </section>}
       {tab==='discover'&&!profileCheckLoading&&!profileCheckError&&profileComplete&&<Discovery userId={session.user.id} onMatch={()=>{setRefresh(x=>x+1);setTab('matches')}}/>}

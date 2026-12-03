@@ -757,7 +757,7 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
           <input type="url" name="tiktok_url" value={tiktokUrl} onChange={event=>setTiktokUrl(event.target.value)} maxLength={2048} placeholder="https://www.tiktok.com/@your-profile" disabled={busy}/>
         </label>
       </fieldset>
-      <button className="primary" disabled={busy||!p?.photo_url}>Save profile</button>
+      <button className="primary btnCenter" disabled={busy||!p?.photo_url}>Save profile</button>
       <p className="status" aria-live="polite">{msg}</p>
     </form>}
     <section className="identity-verification profile-photo" aria-labelledby="identity-verification-title">
