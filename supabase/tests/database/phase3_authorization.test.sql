@@ -20,15 +20,6 @@ values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '33333333-3333-4333-8333-333333333333', '44444444-4444-4444-8444-444444444444', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
 
-insert into public.blocks (blocker_id, blocked_id)
-values ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222');
-
-create temporary table blocks (blocker_id uuid, blocked_id uuid);
-select extensions.ok(
-  public.is_blocked('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'),
-  'temporary tables cannot shadow block checks'
-);
-
 insert into public.messages (match_id, sender_id, body)
 values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '22222222-2222-4222-8222-222222222222', 'Blocked conversation'),
@@ -40,6 +31,15 @@ insert into public.meetup_proposals (
   ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', now() + interval '2 days', 'Blocked proposal'),
   ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '33333333-3333-4333-8333-333333333333', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', now() + interval '2 days', 'First proposal'),
   ('ffffffff-ffff-4fff-8fff-ffffffffffff', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '33333333-3333-4333-8333-333333333333', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', now() + interval '3 days', 'Second proposal');
+
+insert into public.blocks (blocker_id, blocked_id)
+values ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222');
+
+create temporary table blocks (blocker_id uuid, blocked_id uuid);
+select extensions.ok(
+  public.is_blocked('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'),
+  'temporary tables cannot shadow block checks'
+);
 
 set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';

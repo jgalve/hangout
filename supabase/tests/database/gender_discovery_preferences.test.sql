@@ -24,22 +24,33 @@ values
 
 update public.profiles
 set first_name = 'Alpha', birth_date = date '1990-01-01', photo_url = 'https://example.test/alpha.jpg',
-    gender_identity = 'woman', interested_in_genders = array['man'], open_to_all_genders = false
+    gender_identity = 'woman', interested_in_genders = array['man'], open_to_all_genders = false,
+    hangout_personality = array['Coffee', 'Explore', 'Foodie']
 where id = '11111111-1111-4111-8111-111111111111';
 
 update public.profiles
 set first_name = 'Bravo', birth_date = date '1990-01-01', photo_url = 'https://example.test/bravo.jpg',
-    gender_identity = 'man', interested_in_genders = array['woman'], open_to_all_genders = false
+    gender_identity = 'man', interested_in_genders = array['woman'], open_to_all_genders = false,
+    hangout_personality = array['Coffee', 'Explore', 'Foodie']
 where id = '22222222-2222-4222-8222-222222222222';
 
 update public.profiles
 set first_name = 'Charlie', birth_date = date '1990-01-01', photo_url = 'https://example.test/charlie.jpg',
-    gender_identity = 'woman', interested_in_genders = array['woman'], open_to_all_genders = false
+    gender_identity = 'woman', interested_in_genders = array['woman'], open_to_all_genders = false,
+    hangout_personality = array['Coffee', 'Explore', 'Foodie']
 where id = '33333333-3333-4333-8333-333333333333';
 
 update public.profiles
-set first_name = 'Delta', birth_date = date '1990-01-01', photo_url = 'https://example.test/delta.jpg'
+set first_name = 'Delta', birth_date = date '1990-01-01', photo_url = 'https://example.test/delta.jpg',
+    hangout_personality = array['Coffee', 'Explore', 'Foodie']
 where id = '44444444-4444-4444-8444-444444444444';
+
+select extensions.is(
+  (select open_to_all_genders from public.profiles
+   where id = '44444444-4444-4444-8444-444444444444'),
+  true,
+  'existing profiles default to open to everyone'
+);
 
 set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
@@ -62,13 +73,6 @@ select extensions.is(
    where id = '33333333-3333-4333-8333-333333333333'),
   0::bigint,
   'candidate who does not reciprocate is excluded'
-);
-
-select extensions.is(
-  (select open_to_all_genders from public.profiles
-   where id = '44444444-4444-4444-8444-444444444444'),
-  true,
-  'existing profiles default to open to everyone'
 );
 
 update public.profiles

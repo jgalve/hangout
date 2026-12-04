@@ -20,12 +20,19 @@ values
   ('22222222-2222-4222-8222-222222222222', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 1);
 
 update public.profiles
-set first_name = 'Alpha', birth_date = date '1990-01-01', photo_url = 'https://example.test/alpha.jpg'
+set first_name = 'Alpha', birth_date = date '1990-01-01', photo_url = 'https://example.test/alpha.jpg',
+    hangout_personality = array['Coffee', 'Explore', 'Foodie']
 where id = '11111111-1111-4111-8111-111111111111';
 
 update public.profiles
-set first_name = 'Bravo', birth_date = date '1990-01-01', photo_url = 'https://example.test/bravo.jpg'
+set first_name = 'Bravo', birth_date = date '1990-01-01', photo_url = 'https://example.test/bravo.jpg',
+    hangout_personality = array['Coffee', 'Explore', 'Foodie']
 where id = '22222222-2222-4222-8222-222222222222';
+
+update public.profiles
+set first_name = 'Charlie', birth_date = date '1990-01-01', photo_url = 'https://example.test/charlie.jpg',
+    hangout_personality = array['Coffee', 'Explore', 'Foodie']
+where id = '33333333-3333-4333-8333-333333333333';
 
 set local role authenticated;
 set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
@@ -58,19 +65,21 @@ select extensions.is(
   'discovery returns a story for the shared place'
 );
 
+update public.profile_places
+set place_story = 'Unauthorized edit'
+where profile_id = '22222222-2222-4222-8222-222222222222'
+  and place_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+reset role;
 select extensions.is(
-  (with updated as (
-    update public.profile_places
-    set place_story = 'Unauthorized edit'
-    where profile_id = '22222222-2222-4222-8222-222222222222'
-      and place_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
-    returning 1
-  )
-  select count(*) from updated),
-  0::bigint,
+  (select place_story from public.profile_places
+   where profile_id = '22222222-2222-4222-8222-222222222222'
+     and place_id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'),
+  'I like the quiet mornings here.',
   'users cannot edit another profile place story'
 );
 
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 select extensions.throws_ok(
   $$update public.profile_places
     set place_story = repeat('x', 281)

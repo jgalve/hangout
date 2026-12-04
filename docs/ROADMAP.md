@@ -1,6 +1,6 @@
 # HangOut Roadmap
 
-Last updated: 11 November 2026
+Last updated: 4 December 2026
 
 ## Goal
 
@@ -170,9 +170,34 @@ Re-rank after beta data:
 - Profile prompts and preference filters (interest tags are already implemented).
 - Group hangouts and double dates.
 - Event-based matching.
-- Premium features such as extra pins, boosts, and “see who liked you.”
 - Multi-language and local-currency support.
 - PWA installation and later native wrappers if retention supports the investment.
+
+### Monthly subscription MVP (planned)
+
+Keep the core HangOut experience, including discovery, matches, chat, meetups, and all safety/reporting features, available to free users. Do not sell ranking boosts or paid visibility in the initial subscription.
+
+| Feature | Free | Premium |
+|---|---|---|
+| Pinned places | Up to 2 | Up to the existing maximum of 5 |
+| Custom HangOut personalities | Not available | Up to 3 |
+
+Downgrade behavior:
+
+- Preserve existing pinned places. If a free user's profile has more than two, block adding places until they remove enough to reach two; do not delete places automatically.
+- Preserve saved custom personalities, but make them inactive after paid access expires: hide them from other users and exclude them from compatibility until Premium is active again. Let the owner remove saved custom personalities while inactive.
+- Apply the same inactive behavior to existing profiles without an active Premium entitlement when the subscription feature launches.
+
+Implementation and release gates:
+
+- Store subscription status and entitlements in Supabase; only trusted, verified payment-provider events may grant or end Premium. Enforce pin and custom-personality entitlements server-side as well as in the UI.
+- Use [PayPal Subscriptions](https://developer.paypal.com/subscriptions/about) for monthly web billing, with [monthly billing cycles](https://developer.paypal.com/subscriptions/billing-cycle). A Supabase Edge Function verifies and processes [PayPal webhook events](https://developer.paypal.com/subscriptions/webhooks) idempotently; browser redirects alone never grant Premium.
+- Provide checkout, subscription status, and cancellation flows. Do not store payment-card details.
+- Test direct API/RPC attempts to exceed free limits, subscription webhook retries, cancellation/expiry, and restoration after resubscription.
+- Roll out behind a feature flag with a safe all-free fallback.
+- Before implementation, confirm monthly price, currency, PayPal recurring-subscription availability for the merchant account's country, settlement options, PayPal fees, and failed-payment grace period. In particular, verify Philippines merchant eligibility and currency settlement in the live PayPal business account.
+
+After launch, evaluate daily outgoing-like limits or advanced discovery filters using beta data before adding more free-tier restrictions.
 
 Do not implement live “I’m here now” check-ins until expiry, visibility, rate limiting, abuse handling, and emergency-disable controls are designed and tested.
 

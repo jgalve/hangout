@@ -310,6 +310,10 @@ VITE_TURNSTILE_SITE_KEY=YOUR_CLOUDFLARE_TURNSTILE_SITE_KEY
 Restrict the Geoapify key to the app's local and deployed origins and only the APIs the app uses. Vite embeds `VITE_*` values into the public frontend, so this is a browser key, not a server secret.
 The Turnstile site key is also public. Never put the Turnstile secret key in a `VITE_*` variable or in the repository.
 
+To use the local Supabase stack, set `VITE_SUPABASE_URL` to `http://127.0.0.1:54321` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the local publishable key shown by `npx supabase status`. Plain HTTP is accepted only for loopback hosts; deployed Supabase URLs must use HTTPS.
+
+Cloudflare Turnstile is disabled automatically for localhost and loopback origins, and local Supabase Auth has CAPTCHA disabled in `supabase/config.toml`. If localhost reports `captcha_token` missing, verify `.env.local` points to the local API (not the hosted project), blank its Turnstile site key, restart Vite, and reload the page. Hosted HTTPS origins continue to use the configured Turnstile site key.
+
 Run:
 
 ```bash
@@ -352,8 +356,13 @@ Run migrations in order:
 26. `supabase/migrations/026_geoapify_legacy_place_ids.sql`
 27. `supabase/migrations/027_unmatch_and_fresh_rematch.sql`
 28. `supabase/migrations/028_self_serve_account_deletion.sql`
+29. `supabase/migrations/029_immediate_account_deletion.sql`
+30. `supabase/migrations/030_place_catalog_hardening.sql`
+31. `supabase/migrations/031_featured_hangout_hidden_default.sql`
+32. `supabase/migrations/032_admin_site_notice.sql`
+33. `supabase/migrations/033_optimize_profile_photo_upload_size.sql`
 
-Profile photos are required for profile updates and discovery, and stored in a public bucket. Images are resized and re-encoded in the browser as JPEG to remove metadata; public URLs may be viewed by anyone who has the URL.
+Profile photos are required for profile updates and discovery, and stored in a public bucket. Source images up to 8 MB are resized to a maximum 1024px edge and re-encoded in the browser as JPEG to remove metadata. Compression targets 500 KiB and rejects prepared images over 1 MiB; the bucket enforces a 2 MiB upload limit. Public URLs may be viewed by anyone who has the URL.
 
 Migration 007 makes match/message/meetup reads and writes block-aware, restricts message updates to read receipts, and routes meetup responses, cancellations, and revisions through validated RPCs.
 
@@ -538,4 +547,4 @@ chore: establish validated phase 2 baseline
 
 # Immediate next step
 
-Open `docs/PHASE-3-IMPLEMENTATION-PLAN.md`. Tickets `SEC-301` through `TEST-304` have implementation in place but remain incomplete until the local Supabase pgTAP suite passes. Install Supabase CLI and Docker Desktop, run `npm run db:start`, then `npm run test:db`.
+The local Supabase pgTAP suite passes on PostgreSQL 17 (17 files, 247 tests). The project-local database version is set in `supabase/config.toml`; start Docker Desktop and run `npm run db:start` followed by `npm run test:db` to repeat the verification. Continue Phase 3 follow-ups in `docs/PHASE-3-IMPLEMENTATION-PLAN.md`.

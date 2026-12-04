@@ -258,7 +258,7 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
     {compatibilityError&&<p className="hangout-ranking-error" role="alert">Compatibility estimates are unavailable: {compatibilityError}</p>}
     {compatibilityLoading&&items.length>0&&<p className="fine" role="status">Calculating compatibility estimates…</p>}
     {items.length>0?visibleItems.length>0?<div className="candidate-grid">
-      {visibleItems.map(person=>{
+      {visibleItems.map((person,index)=>{
         const compatibilityScore=compatibilityProfile
           ?calculateCompatibilityScore(compatibilityProfile,person)
           :null
@@ -268,13 +268,13 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
         </button>
         <div className="candidate-media">
           {person.photo_url
-            ?<img src={person.photo_url} alt={`${person.first_name}'s profile`}/>
+            ?<img src={person.photo_url} alt={`${person.first_name}'s profile`} loading={index===0?'eager':'lazy'} decoding="async"/>
             :<div className="candidate-avatar" aria-hidden="true">{person.first_name.slice(0,1)}</div>}
           <h3>{person.first_name}</h3>
         </div>
         {person.additional_photo_urls?.filter((url):url is string=>Boolean(url)).length>0&&
           <div className="candidate-gallery" aria-label={`${person.first_name}'s additional photos`}>
-            {person.additional_photo_urls.filter((url):url is string=>Boolean(url)).map((url,index)=><img src={url} alt={`${person.first_name}'s additional photo ${index+1}`} key={url}/>)}
+            {person.additional_photo_urls.filter((url):url is string=>Boolean(url)).map((url,index)=><img src={url} alt={`${person.first_name}'s additional photo ${index+1}`} key={url} loading="lazy" decoding="async"/>)}
           </div>}
         <span className="candidate-profile-hint">View full profile</span>
         {person.is_verified&&<span className="verification-badge" aria-label="Verified: a HangOut admin or moderator reviewed a government-issued photo ID">Verified</span>}

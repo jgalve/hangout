@@ -1,7 +1,12 @@
 project_id = "hangout"
 
 [db]
-major_version = 15
+major_version = 17
+
+[auth.captcha]
+enabled = false
+provider = "turnstile"
+secret = ""
 
 [functions.account-deletion]
 verify_jwt = true

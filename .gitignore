@@ -5,3 +5,5 @@ dist
 .env.seed.local
 .DS_Store
 .test
+supabase/.branches/
+supabase/.temp/start-secrets/

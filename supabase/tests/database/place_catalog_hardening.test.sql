@@ -29,7 +29,8 @@ select extensions.ok(
 set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 
-select extensions.is(
+select set_config(
+  'test.place_id',
   public.get_or_create_place(
     'geoapify',
     'place-security-test',
@@ -39,7 +40,11 @@ select extensions.is(
     'Security Cafe, Makati',
     14.55,
     121.02
-  ),
+  )::text,
+  true
+);
+select extensions.is(
+  current_setting('test.place_id')::uuid,
   (select id from public.places where provider = 'geoapify' and provider_place_id = 'place-security-test'),
   'active user can create a validated place through the RPC'
 );
@@ -55,7 +60,7 @@ select extensions.is(
     14.55,
     121.02
   ),
-  (select id from public.places where provider = 'geoapify' and provider_place_id = 'place-security-test'),
+  current_setting('test.place_id')::uuid,
   'repeated place requests return the canonical place'
 );
 

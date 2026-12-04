@@ -92,18 +92,17 @@ select extensions.is(
   'default evidence ends with the newest message'
 );
 
-select public.submit_report(
+select set_config('test.selected_report_id', public.submit_report(
   '22222222-2222-4222-8222-222222222222',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   'harassment',
   '',
   array[(select id from public.messages where body = 'Evidence message 1')]
-);
+ )::text, true);
 select extensions.is(
   (select jsonb_array_length(message_snapshot)
    from public.report_evidence e join public.reports r on r.id = e.report_id
-   where r.reporter_id = '11111111-1111-4111-8111-111111111111'
-   order by r.created_at desc limit 1),
+   where r.id = current_setting('test.selected_report_id')::uuid),
   1,
   'reporter may submit explicitly selected messages'
 );

@@ -330,7 +330,9 @@ export default function App(){
         <AdminDashboard role={adminRole}/>
       </Suspense>}
       {!adminOpen&&<>
-      {tab==='discover'&&profileCheckLoading&&<section className="panel" aria-live="polite"><p>Checking your profile…</p></section>}
+      {tab==='discover'&&profileCheckLoading&&<section className="panel profile-loading" role="status" aria-label="Checking your profile">
+        <span className="loading-spinner" aria-hidden="true"/>
+      </section>}
       {tab==='discover'&&profileCheckError&&<section className="panel" role="alert"><h2>Unable to check your profile</h2><p>{profileCheckError}</p><button className="secondary" onClick={()=>setProfileCheckAttempt(x=>x+1)}>Try again</button></section>}
       {tab==='discover'&&!profileCheckLoading&&!profileCheckError&&!profileComplete&&<section className="panel" aria-labelledby="profile-setup-title">
         <h2 id="profile-setup-title">Complete your profile to get started</h2>

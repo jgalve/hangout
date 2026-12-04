@@ -56,7 +56,13 @@ const genderOptions:{value:GenderCategory;label:string}[]=[
 function isGenderCategory(value:string):value is GenderCategory{
   return genderOptions.some(option=>option.value===value)
 }
-const maxPhotoSize = 8 * 1024 * 1024
+const maxPhotoSourceSize = 8 * 1024 * 1024
+const targetPhotoSize = 500 * 1024
+const maxPreparedPhotoSize = 1024 * 1024
+const maxPhotoDimension = 1024
+const minPhotoDimension = 640
+const photoDimensionScale = .85
+const photoQualities = [.82,.76,.70]
 const maxIdentityImageSize = 15 * 1024 * 1024
 type VerificationStatus={
   request_id:string
@@ -115,27 +121,44 @@ async function preparePhoto(file:File){
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
     throw new Error('Choose a JPEG, PNG, or WebP image.')
   }
-  if(file.size>maxPhotoSize)throw new Error('Choose an image smaller than 8 MB.')
+  if(file.size>maxPhotoSourceSize)throw new Error('Choose an image smaller than 8 MB.')
 
   const bitmap=await createImageBitmap(file)
   try{
-    const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height))
-    const canvas=document.createElement('canvas')
-    canvas.width=Math.max(1,Math.round(bitmap.width*scale))
-    canvas.height=Math.max(1,Math.round(bitmap.height*scale))
-    const context=canvas.getContext('2d')
-    if(!context)throw new Error('Unable to prepare this image. Try another file.')
-    context.fillStyle='#fff'
-    context.fillRect(0,0,canvas.width,canvas.height)
-    context.drawImage(bitmap,0,0,canvas.width,canvas.height)
-    const blob=await new Promise<Blob>((resolve,reject)=>{
-      canvas.toBlob(result=>{
-        if(result)resolve(result)
-        else reject(new Error('Unable to prepare this image. Try another file.'))
-      },'image/jpeg',.86)
-    })
-    if(blob.size>maxPhotoSize)throw new Error('The prepared image is larger than 8 MB.')
-    return blob
+    const sourceLongestEdge=Math.max(bitmap.width,bitmap.height)
+    let longestEdge=Math.min(sourceLongestEdge,maxPhotoDimension)
+    let fallback:Blob|null=null
+
+    while(true){
+      const scale=longestEdge/sourceLongestEdge
+      const width=Math.max(1,Math.round(bitmap.width*scale))
+      const height=Math.max(1,Math.round(bitmap.height*scale))
+      const canvas=document.createElement('canvas')
+      canvas.width=width
+      canvas.height=height
+      const context=canvas.getContext('2d')
+      if(!context)throw new Error('Unable to prepare this image. Try another file.')
+      context.fillStyle='#fff'
+      context.fillRect(0,0,width,height)
+      context.drawImage(bitmap,0,0,width,height)
+
+      for(const quality of photoQualities){
+        const blob=await new Promise<Blob>((resolve,reject)=>{
+          canvas.toBlob(result=>{
+            if(result)resolve(result)
+            else reject(new Error('Unable to prepare this image. Try another file.'))
+          },'image/jpeg',quality)
+        })
+        if(blob.size<=targetPhotoSize)return blob
+        if(blob.size<=maxPreparedPhotoSize&&!fallback)fallback=blob
+      }
+
+      if(longestEdge<=minPhotoDimension)break
+      longestEdge=Math.max(minPhotoDimension,Math.floor(longestEdge*photoDimensionScale))
+    }
+
+    if(fallback)return fallback
+    throw new Error('The prepared image is larger than 1 MB. Try a smaller or simpler photo.')
   }finally{
     bitmap.close()
   }
@@ -655,7 +678,7 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
           </div>
         })}
       </div>
-      <p className="fine photo-upload-note">JPEG, PNG, or WebP · up to 8 MB. Photos are re-encoded and may appear in discovery.</p>
+      <p className="fine photo-upload-note">JPEG, PNG, or WebP · up to 8 MB. Photos are optimized as JPEGs for upload and may appear in discovery.</p>
     </section>
     {loading?<div className="profile-loading" role="status" aria-label="Loading profile">
       <span className="loading-spinner" aria-hidden="true"/>

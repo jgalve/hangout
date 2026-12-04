@@ -19,6 +19,7 @@ insert into public.moderator_roles (user_id, role, granted_by) values
 insert into public.matches (id, user_low, user_high)
 values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '33333333-3333-4333-8333-333333333333', '44444444-4444-4444-8444-444444444444');
 
+set local request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 insert into public.reports (id, reporter_id, reported_id, match_id, reason, details)
 values (
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
@@ -104,6 +105,7 @@ select extensions.is(
   false,
   'admin can deactivate an account'
 );
+reset role;
 select extensions.ok(
   not (select account_active from public.profiles where id = '44444444-4444-4444-8444-444444444444'),
   'deactivation is persisted on the profile'
@@ -113,6 +115,8 @@ select extensions.is(
   1::bigint,
   'deactivation creates an audit event'
 );
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 select extensions.throws_ok(
   $$select public.admin_set_account_active('11111111-1111-4111-8111-111111111111', false, 'Self')$$,
   'P0001', 'You cannot deactivate your own admin account.', 'an admin cannot deactivate their own account'
@@ -132,14 +136,15 @@ select extensions.throws_ok(
   $$insert into public.places (osm_type, osm_id, name, display_name, lat, lon) values ('node', 'inactive', 'Inactive place', 'Inactive place', 14.55, 121.02)$$,
   '42501', null, 'deactivated users cannot mutate the shared place catalog'
 );
+update public.profiles set first_name = 'Changed'
+where id = '44444444-4444-4444-8444-444444444444';
+reset role;
 select extensions.is(
-  (with updated as (
-    update public.profiles set first_name = 'Changed' where id = '44444444-4444-4444-8444-444444444444'
-    returning id
-  ) select count(*) from updated),
-  0::bigint,
+  (select first_name from public.profiles where id = '44444444-4444-4444-8444-444444444444'),
+  'Bravo',
   'deactivated users cannot update their profile through direct table access'
 );
+set local role authenticated;
 set local request.jwt.claim.sub = '33333333-3333-4333-8333-333333333333';
 select extensions.is(
   (select count(*) from public.matches),

@@ -6,7 +6,9 @@ import {TurnstileCaptcha} from './TurnstileCaptcha'
 
 type AuthMode='signup'|'login'
 type SocialProvider='google'|'facebook'
-const turnstileSiteKey=import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()||''
+const configuredTurnstileSiteKey=import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()||''
+const isLoopbackHost=['localhost','127.0.0.1','[::1]'].includes(window.location.hostname)
+const turnstileSiteKey=isLoopbackHost?'':configuredTurnstileSiteKey
 
 function getCallbackErrorMessage(){
   const query=new URLSearchParams(location.search)

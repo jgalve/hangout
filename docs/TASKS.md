@@ -2,6 +2,16 @@
 
 Use this lightweight template per feature.
 
+## Latest local database verification
+
+- `supabase/config.toml` targets PostgreSQL 17 to match the local Supabase database.
+- `npm run test:db` passed locally: 17 files, 247 tests. This verifies the local stack only; it does not apply or verify hosted migrations.
+- Local app smoke test passed: signup form rendered with local Supabase settings, and local Auth/REST endpoints returned HTTP 200. No account was created.
+- Disposable account smoke test passed: a unique local account signed in, the profile setup page rendered, and the account was deleted through the local Auth admin API. Cloudflare Turnstile is disabled for loopback origins.
+- Full profile-flow smoke test passed: photo upload and JPEG optimization, profile save, 3 personalities, Makati place pin, and place-story save rendered and persisted locally. The disposable account, uploaded profile photo, and temporary local fixture were removed.
+- Local CAPTCHA cause/fix verified: `.env.local` pointed localhost at the hosted Supabase project and included a hosted Turnstile key. It now targets `http://127.0.0.1:54321` with a local publishable key and blank Turnstile site key; `[auth.captcha] enabled = false` remains configured for local Auth. Restarted Vite with no database reset.
+- Fresh-browser localhost signup passed: no CAPTCHA widget appeared, the local Auth signup request returned HTTP 200 without `captcha_token`, and the account reached profile setup. The disposable account was deleted. `.env.local` is git-ignored.
+
 ## Pending and deferred follow-ups
 
 ### Admin-managed signed-in site notice

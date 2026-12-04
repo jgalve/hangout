@@ -21,13 +21,15 @@ values
 update public.profiles
 set first_name = 'Alpha',
     birth_date = date '1990-01-01',
-    photo_url = 'https://example.test/alpha.jpg'
+    photo_url = 'https://example.test/alpha.jpg',
+    hangout_personality = array['Coffee', 'Explore', 'Foodie']
 where id = '11111111-1111-4111-8111-111111111111';
 
 update public.profiles
 set first_name = 'Bravo',
     birth_date = date '1990-01-01',
-    photo_url = 'https://example.test/bravo.jpg'
+    photo_url = 'https://example.test/bravo.jpg',
+    hangout_personality = array['Coffee', 'Explore', 'Foodie']
 where id = '22222222-2222-4222-8222-222222222222';
 
 select extensions.is(
