@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(16);
+select extensions.plan(19);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -31,7 +31,7 @@ update public.profiles
 set first_name = 'Bravo',
     birth_date = date '1990-01-01',
     photo_url = 'https://example.test/bravo.jpg',
-    hangout_personality = array['Music', 'Parks', 'Community'],
+    hangout_personality = array['Reading', 'Cooking', 'Art', 'Dance', 'Sports', 'Travel', 'Volunteering', 'Photography'],
     custom_hangout_personality = 'Climbing'
 where id = '22222222-2222-4222-8222-222222222222';
 
@@ -54,7 +54,7 @@ select extensions.is(
   (select candidate.hangout_personality
    from public.discover_candidates(20) candidate
    where candidate.id = '22222222-2222-4222-8222-222222222222'),
-  array['Music', 'Parks', 'Community'],
+  array['Reading', 'Cooking', 'Art', 'Dance', 'Sports', 'Travel', 'Volunteering', 'Photography'],
   'discovery returns Hangout personality choices'
 );
 
@@ -67,19 +67,25 @@ select extensions.is(
 );
 
 update public.profiles
-set hangout_personality = array['Coffee', 'Explore', 'Foodie', 'Music', 'Culture'],
-    custom_hangout_personality = 'Cycling, Hiking, Photography'
+set hangout_personality = array['Coffee', 'Explore', 'Foodie', 'Music', 'Culture', 'Reading', 'Travel', 'Photography'],
+    custom_hangout_personality = 'Cycling, Hiking, Baking'
 where id = auth.uid();
 
 select extensions.is(
   (select cardinality(hangout_personality) from public.profiles where id = auth.uid()),
-  5,
-  'custom personality is additional to five predefined choices'
+  8,
+  'custom personality is additional to eight predefined choices'
+);
+
+select extensions.is(
+  (select hangout_personality from public.profiles where id = auth.uid()),
+  array['Coffee', 'Explore', 'Foodie', 'Music', 'Culture', 'Reading', 'Travel', 'Photography'],
+  'profile accepts new predefined personality choices'
 );
 
 select extensions.is(
   (select custom_hangout_personality from public.profiles where id = auth.uid()),
-  'Cycling, Hiking, Photography',
+  'Cycling, Hiking, Baking',
   'profile saves three comma-separated custom personalities'
 );
 
@@ -113,6 +119,13 @@ select extensions.throws_ok(
 
 select extensions.throws_ok(
   $$update public.profiles
+    set hangout_personality = array['Coffee', 'Explore', 'Foodie', 'Music', 'Culture', 'Reading', 'Travel', 'Photography', 'Art']
+    where id = auth.uid()$$,
+  '23514', null, 'database rejects more than eight predefined choices'
+);
+
+select extensions.throws_ok(
+  $$update public.profiles
     set custom_hangout_personality = 'Trail running'
     where id = auth.uid()$$,
   '23514', null, 'database rejects multi-word custom personalities'
@@ -123,6 +136,13 @@ select extensions.throws_ok(
     set custom_hangout_personality = 'coffee'
     where id = auth.uid()$$,
   '23514', null, 'database rejects a custom duplicate of a predefined choice'
+);
+
+select extensions.throws_ok(
+  $$update public.profiles
+    set custom_hangout_personality = 'Reading'
+    where id = auth.uid()$$,
+  '23514', null, 'database rejects a custom duplicate of a newly predefined choice'
 );
 
 select extensions.throws_ok(

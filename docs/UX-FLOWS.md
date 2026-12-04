@@ -43,7 +43,7 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 - **Unmatch** requires confirmation and ends chat and meetup access for that match while retaining its match row, messages, meetup proposals, and report associations for safety records. Close the other participant's active chat in real time. Clear both swipe decisions so the former pair can appear in Discover again; a later mutual like creates a fresh match ID and empty chat. Blocking remains separate and continues to prevent discovery and rematching.
 
 ### Choose a Hangout personality
-- Choose three to five predefined one-word options that describe the kinds of hangouts you enjoy: Coffee, Explore, Foodie, Music, Culture, Markets, Parks, Fitness, Games, Nightlife, Nature, or Community. Optionally add up to three unique custom one-word personalities, separated by commas; each can be up to 30 characters and is additional to the predefined choices.
+- Choose three to eight predefined one-word options that describe the kinds of hangouts you enjoy: Coffee, Explore, Foodie, Music, Culture, Markets, Parks, Fitness, Games, Nightlife, Nature, Community, Reading, Cooking, Art, Dance, Sports, Travel, Volunteering, or Photography. Optionally add up to three unique custom one-word personalities, separated by commas; each can be up to 30 characters and is additional to the predefined choices.
 - A profile needs at least three predefined choices to access Discover; the optional custom personality does not count toward that requirement. Existing interest selections are preserved separately and are not converted into personality choices.
 
 ### Request manual ID review

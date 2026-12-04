@@ -361,6 +361,7 @@ Run migrations in order:
 31. `supabase/migrations/031_featured_hangout_hidden_default.sql`
 32. `supabase/migrations/032_admin_site_notice.sql`
 33. `supabase/migrations/033_optimize_profile_photo_upload_size.sql`
+34. `supabase/migrations/034_expand_hangout_personalities.sql`
 
 Profile photos are required for profile updates and discovery, and stored in a public bucket. Source images up to 8 MB are resized to a maximum 1024px edge and re-encoded in the browser as JPEG to remove metadata. Compression targets 500 KiB and rejects prepared images over 1 MiB; the bucket enforces a 2 MiB upload limit. Public URLs may be viewed by anyone who has the URL.
 

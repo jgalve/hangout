@@ -46,6 +46,14 @@ const hangoutPersonalityOptions:HangoutPersonality[] = [
   'Nightlife',
   'Nature',
   'Community',
+  'Reading',
+  'Cooking',
+  'Art',
+  'Dance',
+  'Sports',
+  'Travel',
+  'Volunteering',
+  'Photography',
 ]
 const genderOptions:{value:GenderCategory;label:string}[]=[
   {value:'woman',label:'Woman'},
@@ -313,8 +321,8 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
       setMsg(errorMessage(error,'Check the social profile URLs and try again.'))
       return
     }
-    if(hangoutPersonality.length<3||hangoutPersonality.length>5){
-      setMsg('Choose 3 to 5 hangout personalities before saving your profile.')
+    if(hangoutPersonality.length<3||hangoutPersonality.length>8){
+      setMsg('Choose 3 to 8 hangout personalities before saving your profile.')
       return
     }
     const customPersonalityInput=customHangoutPersonality.trim()
@@ -623,8 +631,8 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
     if(hangoutPersonality.includes(value)){
       setHangoutPersonality(hangoutPersonality.filter(item=>item!==value))
       setMsg('')
-    }else if(hangoutPersonality.length>=5){
-      setMsg('Choose up to five hangout personalities.')
+    }else if(hangoutPersonality.length>=8){
+      setMsg('Choose up to eight hangout personalities.')
     }else{
       setHangoutPersonality([...hangoutPersonality,value])
       setMsg('')
@@ -750,11 +758,11 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
         <p className="fine">Discover uses this preference mutually when people share a gender category. Profiles that don’t disclose gender may still appear.</p>
       </fieldset>
       <fieldset className="interest-options">
-        <legend>Hangout personality <span className="fine">Choose 3–5 predefined · {hangoutPersonality.length}/5</span></legend>
+        <legend>Hangout personality <span className="fine">Choose 3–8 predefined · {hangoutPersonality.length}/8</span></legend>
         <p className="fine">Pick the kinds of hangouts you enjoy most. These help people see what spending time with you could be like.</p>
         <div className="interest-list">
           {hangoutPersonalityOptions.map(personality=><label className="check" key={personality}>
-            <input type="checkbox" checked={hangoutPersonality.includes(personality)} onChange={()=>toggleHangoutPersonality(personality)} disabled={busy||(!hangoutPersonality.includes(personality)&&hangoutPersonality.length>=5)}/>
+            <input type="checkbox" checked={hangoutPersonality.includes(personality)} onChange={()=>toggleHangoutPersonality(personality)} disabled={busy||(!hangoutPersonality.includes(personality)&&hangoutPersonality.length>=8)}/>
             {personality}
           </label>)}
         </div>
@@ -768,7 +776,7 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
             placeholder="Cycling, Cooking, Photography"
           />
         </label>
-        <p className="fine">Enter up to 3 unique one-word options, separated by commas. Each can be up to 30 characters and adds to your 3–5 choices.</p>
+        <p className="fine">Enter up to 3 unique one-word options, separated by commas. Each can be up to 30 characters and adds to your 3–8 choices.</p>
       </fieldset>
       <fieldset className="interest-options social-profile-fields">
         <legend>Social profiles <span className="fine">Optional · visible only to your matches</span></legend>

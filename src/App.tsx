@@ -207,14 +207,16 @@ export default function App(){
           firstName:data?.first_name?.trim()||metadataName,
           photoUrl:data?.photo_url||null,
         })
-        setProfileComplete(Boolean(data?.first_name?.trim()&&data.birth_date&&data.photo_url&&data.hangout_personality?.length>=3&&data.hangout_personality?.length<=5))
+        setProfileComplete(Boolean(data?.first_name?.trim()&&data.birth_date&&data.photo_url&&data.hangout_personality?.length>=3&&data.hangout_personality?.length<=8))
       }
       setProfileCheckLoading(false)
     })
     return()=>{cancelled=true}
   },[session?.user.id,tab,profileCheckAttempt,passwordRecovery])
 
-  if(!ready)return <div className="loading">Loading HangOut…</div>
+  if(!ready)return <div className="loading account-access-loading" role="status" aria-label="Loading HangOut">
+    <span className="loading-spinner" aria-hidden="true"/>
+  </div>
   if(passwordRecovery)return <PasswordRecovery onContinue={()=>{
     const callbackUrl=new URL(window.location.href)
     callbackUrl.search=''
