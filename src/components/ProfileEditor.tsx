@@ -850,9 +850,9 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
     </section>
     <section className="account-deletion" aria-labelledby="account-deletion-title">
       <h3 id="account-deletion-title">Delete your account</h3>
-      <p>Confirming immediately locks you out of HangOut and queues permanent deletion. The worker checks requests every 10 minutes and deletes your profile, matches, chats, meetups, profile photos, and identity documents.</p>
-      <p>We may retain necessary safety records such as report text, selected message excerpts, moderation notes, and anonymized audit entries. Account IDs and profile snapshots are removed where possible; retained report text may still contain details included in a report.</p>
-      <p>Once accepted, deletion cannot be cancelled or undone. If cleanup fails, the worker retries automatically and your account remains locked.</p>
+      <p>Confirming immediately locks you out of HangOut and queues permanent deletion.</p>
+      {/* <p>We may retain necessary safety records such as report text, selected message excerpts, moderation notes, and anonymized audit entries. Account IDs and profile snapshots are removed where possible; retained report text may still contain details included in a report.</p> */}
+      <p>Once accepted, deletion cannot be cancelled or undone.</p>
       <label className="check account-deletion-acknowledgment">
         <input
           type="checkbox"
