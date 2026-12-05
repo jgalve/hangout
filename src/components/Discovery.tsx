@@ -12,6 +12,7 @@ import type {ViewableProfile} from './ProfileDialog'
 import type {CompatibilityProfile} from '../lib/profileCompatibility.js'
 type RankedHangout={category:'popular'|'trending';ranking_position:number;place_id:string;place_name:string;user_count:number}
 type PinnedPlace={place_id:string;position:number}
+type SwipeLimitStatus={used_count:number;limit_count:number;remaining_count:number;reset_at:string}
 type Candidate=ViewableProfile
 
 export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
@@ -33,6 +34,10 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
   const [pinnedPlacesError,setPinnedPlacesError]=useState('')
   const [pinningPlaceId,setPinningPlaceId]=useState<string|null>(null)
   const [pinFeedback,setPinFeedback]=useState<{message:string;isError:boolean}|null>(null)
+  const [swipeLimit,setSwipeLimit]=useState<SwipeLimitStatus|null>(null)
+  const [swipeLimitLoading,setSwipeLimitLoading]=useState(true)
+  const [swipeLimitError,setSwipeLimitError]=useState('')
+  const [swipingPersonId,setSwipingPersonId]=useState<string|null>(null)
   const sharedPlaces=Array.from(new Map(items.flatMap(person=>person.shared_places).map(place=>[place.id,place])).values())
   const visibleItems=selectedPlace
     ?items.filter(person=>person.shared_places.some(place=>place.id===selectedPlace))
@@ -102,6 +107,25 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
     }
     setPinnedPlaces((data||[]) as PinnedPlace[])
     setPinnedPlacesLoading(false)
+  }
+
+  async function loadSwipeLimit(){
+    setSwipeLimitLoading(true)
+    setSwipeLimitError('')
+    try{
+      const {data,error}=await supabase!.rpc('get_swipe_daily_status')
+      if(error){
+        setSwipeLimit(null)
+        setSwipeLimitError(error.message)
+        return
+      }
+      setSwipeLimit(((data||[]) as SwipeLimitStatus[])[0]||null)
+    }catch(error){
+      setSwipeLimit(null)
+      setSwipeLimitError(error instanceof Error?error.message:'Unable to check your daily action limit.')
+    }finally{
+      setSwipeLimitLoading(false)
+    }
   }
 
   async function loadFeaturedHangout(){
@@ -197,7 +221,7 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
     </section>
   }
 
-  useEffect(()=>{void load();void loadCompatibilityProfile();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout()},[userId])
+  useEffect(()=>{void load();void loadCompatibilityProfile();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout();void loadSwipeLimit()},[userId])
 
   const featuredPinState:FeaturedPinState|undefined=featuredHangout?.place_id
     ?pinnedPlaces.some(place=>place.place_id===featuredHangout.place_id)?'pinned'
@@ -209,13 +233,23 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
     :undefined
 
   async function swipe(person:Candidate,choice:'like'|'pass'){
-    setItems(v=>v.filter(candidate=>candidate.id!==person.id))
+    if(swipeLimitLoading||swipeLimitError||swipingPersonId||swipeLimit?.remaining_count===0)return
+    setSwipingPersonId(person.id)
     const {data,error}=await supabase!.rpc('record_swipe',{target:person.id,choice})
-    if(error)setMsg(error.message)
-    else if(data){
-      setMsg(`It is a match with ${person.first_name}!`)
-      onMatch()
+    if(error){
+      setMsg(error.message)
+      await loadSwipeLimit()
+    }else{
+      setItems(current=>current.filter(candidate=>candidate.id!==person.id))
+      await loadSwipeLimit()
+      if(data){
+        setMsg(`It is a match with ${person.first_name}!`)
+        onMatch()
+      }else{
+        setMsg(choice==='like'?`Interested in ${person.first_name}.`:'Skipped this profile.')
+      }
     }
+    setSwipingPersonId(null)
   }
 
   return <section className="panel">
@@ -255,6 +289,13 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
     </section>
     {pinnedPlacesError&&<p className="hangout-ranking-error" role="alert">Unable to check your pinned hangouts: {pinnedPlacesError}</p>}
     {pinFeedback&&<p className={pinFeedback.isError?'hangout-ranking-error':'fine'} role={pinFeedback.isError?'alert':'status'}>{pinFeedback.message}</p>}
+    {swipeLimitLoading&&<p className="fine" role="status">Checking today’s action limit…</p>}
+    {swipeLimitError&&<p className="hangout-ranking-error" role="alert">Unable to check today’s action limit: {swipeLimitError}</p>}
+    {swipeLimit&&!swipeLimitLoading&&<p className={swipeLimit.remaining_count===0?'swipe-limit-reached':'swipe-limit-status'} role="status">
+      {swipeLimit.remaining_count===0
+        ?`Today’s 20 actions are used. You can swipe again after midnight UTC.`
+        :`${swipeLimit.remaining_count} of 20 daily actions remaining.`}
+    </p>}
     {compatibilityError&&<p className="hangout-ranking-error" role="alert">Compatibility estimates are unavailable: {compatibilityError}</p>}
     {compatibilityLoading&&items.length>0&&<p className="fine" role="status">Calculating compatibility estimates…</p>}
     {items.length>0?visibleItems.length>0?<div className="candidate-grid">
@@ -306,7 +347,18 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
             </div>
           </li>)}
         </ul>
-        <div className="actions"><button className="secondary notNow" onClick={()=>swipe(person,'pass')}>Not now</button><button className="primary" onClick={()=>swipe(person,'like')}>Interested</button></div>
+        <div className="actions">
+          <button
+            className="secondary notNow"
+            onClick={()=>void swipe(person,'pass')}
+            disabled={swipeLimitLoading||Boolean(swipeLimitError)||swipeLimit?.remaining_count===0||swipingPersonId!==null}
+          >{swipingPersonId===person.id?'Saving…':'Not now'}</button>
+          <button
+            className="primary"
+            onClick={()=>void swipe(person,'like')}
+            disabled={swipeLimitLoading||Boolean(swipeLimitError)||swipeLimit?.remaining_count===0||swipingPersonId!==null}
+          >{swipingPersonId===person.id?'Saving…':'Interested'}</button>
+        </div>
       </article>})}
     </div>:<p>No discoverable people in this list share this place. Choose another place or select “All places.”</p>:<p>{msg||'Loading candidates…'}</p>}
     
@@ -314,7 +366,7 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
       Compatibility estimate uses personality overlap (45%), dating intention (15%), shared places (10%), and zodiac pairing points scaled to 30% (for fun). It does not affect discovery order or matching.
     </p>} */}
     
-    <button className="link discover-refresh" type="button" onClick={()=>{void load();void loadCompatibilityProfile();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout()}}>
+    <button className="link discover-refresh" type="button" onClick={()=>{void load();void loadCompatibilityProfile();void loadRankings();void loadPinnedPlaces();void loadFeaturedHangout();void loadSwipeLimit()}}>
       <RefreshCw className="discover-refresh-icon" size={18} aria-hidden="true"/>
       Refresh candidates
     </button>

@@ -37,6 +37,12 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 - Select a match to open its message history. Show the match's profile photo beside their name in the match list and active chat header, falling back to their initial if the photo is unavailable. Show three unique opening lines randomly selected from a curated list of 15 only after an empty history has loaded successfully.
 - Load the newest 50 messages first and let users request older messages in pages while preserving their reading position. Start the chat at the newest message and auto-scroll new messages only while the user is already near the bottom.
 - Selecting an opening line fills the message composer without sending it; users can edit it or choose another line before sending.
+
+### Daily discovery action limit
+- Not now and Interested share one limit of 20 combined actions per user per UTC calendar day.
+- After an action, remove the profile and update the remaining-action status; disable both actions for the current card when the limit is reached.
+- The database rejects direct bypasses and the 21st unique profile action.
+- Changing an already-recorded swipe decision does not consume another action.
 - The chat composer includes an accessible emoji picker. Users can open it, choose one of the predefined emojis, and insert it at the current text cursor position.
 - The emoji picker closes after insertion or outside/Escape dismissal, restores keyboard focus appropriately, and respects the 1,000-character message limit.
 - Hide opening lines when the conversation already has messages or its history could not be loaded.

@@ -247,3 +247,16 @@ Use this lightweight template per feature.
   - [x] Provide 44px emoji and toggle targets with responsive styling.
 - Files: `src/components/MatchesChat.tsx`, `src/styles.css`, `docs/UX-FLOWS.md`
 - QA results: `npm run typecheck`, `npm run build`, and `git diff --check` passed. Build retains the existing oversized initial-chunk warning.
+
+## Feature: 20 daily discovery actions
+- Status: Implemented in source; database migration and pgTAP verification pending
+- Goal: Apply one combined daily limit of 20 to both Not now and Interested.
+- Acceptance criteria:
+  - [x] The 20-action counter uses UTC calendar-day boundaries.
+  - [x] Both discovery choices consume the same server-enforced counter.
+  - [x] Repeated decisions on the same target do not consume another action.
+  - [x] Discovery UI displays remaining actions and disables both actions at zero.
+  - [x] Direct authenticated swipe inserts are revoked.
+  - [ ] Apply migration 035 and run its pgTAP test against the local or disposable Supabase project.
+- Files: `src/components/Discovery.tsx`, `src/styles.css`, `supabase/migrations/035_daily_swipe_limit.sql`, `supabase/tests/database/daily_swipe_limit.test.sql`, `docs/UX-FLOWS.md`
+- QA results: `npm run typecheck`, `npm run build`, and `git diff --check` passed.
