@@ -2234,7 +2234,7 @@ header button {
   bottom: calc(100% + .5rem);
   z-index: 20;
   box-sizing: border-box;
-  width: min(280px, calc(100vw - 2rem));
+  width: min(300px, calc(100vw - 2rem));
   padding: .5rem;
   border: 1px solid var(--color-border-strong);
   border-radius: 16px;
@@ -2277,6 +2277,10 @@ header button {
 .proposals span {
   display: block;
   color: var(--color-muted);
+}
+
+@media (max-width: 700) {
+  .composer-emoji-picker {right: -63px;}
 }
 
 /* ==========================================================================
