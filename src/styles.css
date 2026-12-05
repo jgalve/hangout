@@ -2205,6 +2205,8 @@ header button {
 }
 .composer input {
   margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .composer-emoji {
   position: relative;
@@ -2231,7 +2233,8 @@ header button {
   right: 0;
   bottom: calc(100% + .5rem);
   z-index: 20;
-  width: min(248px, calc(100vw - 2rem));
+  box-sizing: border-box;
+  width: min(280px, calc(100vw - 2rem));
   padding: .5rem;
   border: 1px solid var(--color-border-strong);
   border-radius: 16px;
@@ -2240,9 +2243,10 @@ header button {
 }
 .composer-emoji-grid {
   display: grid;
-  grid-template-columns: repeat(6, 44px);
+  grid-template-columns: repeat(6, minmax(44px, 44px));
   gap: .25rem;
-  justify-content: center;
+  justify-content: space-between;
+  width: 100%;
 }
 .composer-emoji-grid button {
   width: 44px;
