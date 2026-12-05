@@ -2279,7 +2279,7 @@ header button {
   color: var(--color-muted);
 }
 
-@media (max-width: 700) {
+@media (max-width: 700px) {
   .composer-emoji-picker {right: -63px;}
 }
 
