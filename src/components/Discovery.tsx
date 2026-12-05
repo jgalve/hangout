@@ -3,7 +3,7 @@ import {RefreshCw} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 import {calculateCompatibilityScore} from '../lib/profileCompatibility.js'
 import {pinProfilePlace} from '../lib/profilePlaces'
-import {getPersonalityLabels,ProfileDialog} from './ProfileDialog'
+import {getCustomPersonalityLabels,getPersonalityLabels,PersonalityIcon,ProfileDialog} from './ProfileDialog'
 import {FeaturedHangoutCard} from './FeaturedHangoutCard'
 import {DiscoveryShare} from './DiscoveryShare'
 import type {FeaturedHangout} from './FeaturedHangoutCard'
@@ -303,6 +303,7 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
         const compatibilityScore=compatibilityProfile
           ?calculateCompatibilityScore(compatibilityProfile,person)
           :null
+        const customPersonalityLabels=getCustomPersonalityLabels(person)
         return <article className="candidate" key={person.id}>
         <button className="candidate-open" type="button" onClick={()=>setSelected(person)} aria-label={`View ${person.first_name}'s full profile`}>
           <span className="sr-only">View {person.first_name}'s full profile</span>
@@ -336,7 +337,10 @@ export function Discovery({onMatch,userId}:{onMatch:()=>void;userId:string}){
             <span className="compatibility-meter-fill" style={{width:`${compatibilityScore}%`}}/>
           </div>}
         </div>
-        {getPersonalityLabels(person).length>0&&<ul className="interest-chips" aria-label={`${person.first_name}'s hangout personality`}>{getPersonalityLabels(person).map(personality=><li key={personality}>{personality}</li>)}</ul>}
+        {getPersonalityLabels(person).length>0&&<ul className="interest-chips" aria-label={`${person.first_name}'s hangout personality`}>{getPersonalityLabels(person).map(personality=><li key={personality}>
+          <PersonalityIcon personality={personality} isCustom={customPersonalityLabels.includes(personality)}/>
+          <span>{personality}</span>
+        </li>)}</ul>}
         <ul className="shared-places" aria-label={`Places shared with ${person.first_name}`}>
           {person.shared_places.map(place=><li className="candidate-place" key={place.id}>
             <div className="candidate-place-name">

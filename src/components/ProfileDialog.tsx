@@ -1,4 +1,10 @@
 import {useEffect,useRef} from 'react'
+import type {LucideIcon} from 'lucide-react'
+import {
+  BookOpen,Camera,Coffee,Compass,CookingPot,Dumbbell,Gamepad2,
+  HeartHandshake,Landmark,Leaf,Music,Palette,Plane,ShoppingBasket,
+  Sparkles,Sun,TreePine,Trees,Trophy,Users,Utensils,
+} from 'lucide-react'
 import type {DatingIntention,GenderCategory,HangoutPersonality} from '../types'
 
 type SharedPlace={id:string;name:string;story:string|null}
@@ -21,11 +27,43 @@ export type ViewableProfile={
 
 const genderLabels={woman:'Woman',man:'Man',non_binary:'Non-binary',self_described:'Self-described'}
 
-export function getPersonalityLabels(person:ViewableProfile){
-  const customLabels=person.custom_hangout_personality
+export const personalityIcons:Partial<Record<HangoutPersonality,LucideIcon>>={
+  Coffee,
+  Explore:Compass,
+  Foodie:Utensils,
+  Music,
+  Culture:Landmark,
+  Markets:ShoppingBasket,
+  Parks:Trees,
+  Fitness:Dumbbell,
+  Games:Gamepad2,
+  Nightlife:Sun,
+  Nature:TreePine,
+  Community:Users,
+  Reading:BookOpen,
+  Cooking:CookingPot,
+  Art:Palette,
+  Dance:Music,
+  Sports:Trophy,
+  Travel:Plane,
+  Volunteering:HeartHandshake,
+  Photography:Camera,
+}
+
+export function PersonalityIcon({personality,isCustom=false}:{personality:string;isCustom?:boolean}){
+  const Icon=isCustom?Sparkles:personalityIcons[personality as HangoutPersonality]||Leaf
+  return <Icon className="interest-chip-icon" size={14} strokeWidth={2} aria-hidden="true"/>
+}
+
+export function getCustomPersonalityLabels(person:ViewableProfile){
+  return person.custom_hangout_personality
     ?.split(',')
     .map(personality=>personality.trim())
     .filter(Boolean)||[]
+}
+
+export function getPersonalityLabels(person:ViewableProfile){
+  const customLabels=getCustomPersonalityLabels(person)
   return [...person.hangout_personality,...customLabels]
 }
 
@@ -42,6 +80,7 @@ export function ProfileDialog({person,onClose}:{person:ViewableProfile;onClose:(
 
   const photos=[person.photo_url,...person.additional_photo_urls].filter((url):url is string=>Boolean(url))
   const personalityLabels=getPersonalityLabels(person)
+  const customPersonalityLabels=getCustomPersonalityLabels(person)
 
   return <dialog className="profile-dialog" ref={dialogRef} aria-labelledby="candidate-profile-title"
     onCancel={event=>{event.preventDefault();onClose()}}>
@@ -68,7 +107,10 @@ export function ProfileDialog({person,onClose}:{person:ViewableProfile;onClose:(
     </section>
     {personalityLabels.length>0&&<section className="profile-details">
       <h3>Hangout personality</h3>
-      <ul className="interest-chips" aria-label={`${person.first_name}'s hangout personality`}>{personalityLabels.map(personality=><li key={personality}>{personality}</li>)}</ul>
+      <ul className="interest-chips" aria-label={`${person.first_name}'s hangout personality`}>{personalityLabels.map(personality=><li key={personality}>
+        <PersonalityIcon personality={personality} isCustom={customPersonalityLabels.includes(personality)}/>
+        <span>{personality}</span>
+      </li>)}</ul>
     </section>}
     <section className="profile-details">
       <h3>Shared places</h3>

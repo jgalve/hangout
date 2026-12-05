@@ -260,3 +260,15 @@ Use this lightweight template per feature.
   - [ ] Apply migration 035 and run its pgTAP test against the local or disposable Supabase project.
 - Files: `src/components/Discovery.tsx`, `src/styles.css`, `supabase/migrations/035_daily_swipe_limit.sql`, `supabase/tests/database/daily_swipe_limit.test.sql`, `docs/UX-FLOWS.md`
 - QA results: `npm run typecheck`, `npm run build`, and `git diff --check` passed.
+
+## Feature: Discovery interest chip icons
+- Status: Implemented
+- Goal: Add recognizable icons to predefined HangOut interests and a generic Sparkles icon to custom interests.
+- Acceptance criteria:
+  - [x] Discovery cards and profile dialogs share one icon helper.
+  - [x] Predefined personalities use matching Lucide icons.
+  - [x] Custom personalities use a generic Sparkles icon.
+  - [x] Icons are decorative and do not change accessible chip names.
+  - [x] Chip layout remains compact and responsive.
+- Files: `src/components/ProfileDialog.tsx`, `src/components/Discovery.tsx`, `src/styles.css`, `docs/UX-FLOWS.md`
+- QA results: `npm run typecheck`, `npm run build`, and `git diff --check` passed.

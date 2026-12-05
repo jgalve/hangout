@@ -52,6 +52,7 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 
 ### Choose a Hangout personality
 - Choose three to eight predefined one-word options that describe the kinds of hangouts you enjoy: Coffee, Explore, Foodie, Music, Culture, Markets, Parks, Fitness, Games, Nightlife, Nature, Community, Reading, Cooking, Art, Dance, Sports, Travel, Volunteering, or Photography. Optionally add up to three unique custom one-word personalities, separated by commas; each can be up to 30 characters and is additional to the predefined choices.
+- Discovery and profile chips show a matching decorative Lucide icon for predefined personalities and a Sparkles icon for custom personalities.
 - A profile needs at least three predefined choices to access Discover; the optional custom personality does not count toward that requirement. Existing interest selections are preserved separately and are not converted into personality choices.
 
 ### Request manual ID review
