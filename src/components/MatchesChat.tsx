@@ -1,5 +1,6 @@
-import {FormEvent,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {FormEvent,KeyboardEvent as ReactKeyboardEvent,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import type {User} from '@supabase/supabase-js'
+import {Smile} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 import {ProfileDialog} from './ProfileDialog'
 import {ReportDialog} from './ReportDialog'
@@ -9,6 +10,11 @@ type Match={id:string;other_user_id:string;other_first_name:string;other_photo_u
 type MatchSocialLinks={facebook_url:string|null;instagram_url:string|null;tiktok_url:string|null}
 type Message={id:number;match_id:string;sender_id:string;body:string;created_at:string}
 const messagePageSize=50
+const chatEmojis=[
+  '😊','😂','😍','🥰','😘','😎',
+  '🙂','😅','😮','😭','😡','🤔',
+  '👍','👏','🙌','🎉','❤️','🔥',
+]
 
 function MatchAvatar({url,name,size}:{url:string|null;name:string;size:'list'|'header'}){
   const [imageError,setImageError]=useState(false)
@@ -64,9 +70,13 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
   const [matchProfileError,setMatchProfileError]=useState('')
   const [openingLines,setOpeningLines]=useState<string[]>([])
   const [msg,setMsg]=useState('')
+  const [draft,setDraft]=useState('')
+  const [emojiPickerOpen,setEmojiPickerOpen]=useState(false)
   const [busy,setBusy]=useState(false)
   const [reporting,setReporting]=useState(false)
   const composerRef=useRef<HTMLInputElement>(null)
+  const emojiButtonRef=useRef<HTMLButtonElement>(null)
+  const emojiPickerRef=useRef<HTMLDivElement>(null)
   const messageLogRef=useRef<HTMLDivElement>(null)
   const profileRequest=useRef(0)
   const olderMessagesRequest=useRef(0)
@@ -104,6 +114,8 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
       setOlderMessagesLoading(false)
       setOlderMessagesError('')
       setOpeningLines([])
+      setDraft('')
+      setEmojiPickerOpen(false)
       setMatchProfile(null)
       setMatchProfileLoading(false)
       setMatchProfileError('')
@@ -121,12 +133,36 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     setOlderMessagesLoading(false)
     setOlderMessagesError('')
     setOpeningLines([])
+    setDraft('')
+    setEmojiPickerOpen(false)
     setMatchProfile(null)
     setMatchProfileLoading(false)
     setMatchProfileError('')
   }
 
   useEffect(()=>{loadMatches()},[refreshKey])
+
+  useEffect(()=>{
+    if(!emojiPickerOpen)return
+    function handlePointerDown(event:PointerEvent){
+      const target=event.target as Node
+      if(!emojiPickerRef.current?.contains(target)&&!emojiButtonRef.current?.contains(target)){
+        setEmojiPickerOpen(false)
+      }
+    }
+    function handleKeyDown(event:KeyboardEvent){
+      if(event.key==='Escape'){
+        setEmojiPickerOpen(false)
+        emojiButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown',handlePointerDown)
+    document.addEventListener('keydown',handleKeyDown)
+    return ()=>{
+      document.removeEventListener('pointerdown',handlePointerDown)
+      document.removeEventListener('keydown',handleKeyDown)
+    }
+  },[emojiPickerOpen])
 
   useEffect(()=>{
     if(!active){
@@ -288,6 +324,8 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     setOlderMessagesLoading(false)
     setOlderMessagesError('')
     setOpeningLines(chooseOpeningLines())
+    setDraft('')
+    setEmojiPickerOpen(false)
     setMsg('')
   }
 
@@ -322,21 +360,60 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
   function fillComposerWithOpeningLine(line:string){
     const input=composerRef.current
     if(!input)return
-    input.value=line
-    input.focus()
+    setDraft(line.slice(0,1000))
+    setEmojiPickerOpen(false)
+    requestAnimationFrame(()=>{
+      input.focus()
+      input.setSelectionRange(line.length,line.length)
+    })
+  }
+
+  function insertEmoji(emoji:string){
+    const input=composerRef.current
+    if(!input)return
+    const start=input.selectionStart??draft.length
+    const end=input.selectionEnd??start
+    const next=`${draft.slice(0,start)}${emoji}${draft.slice(end)}`
+    if(next.length>1000)return
+    setDraft(next)
+    setEmojiPickerOpen(false)
+    requestAnimationFrame(()=>{
+      input.focus()
+      const cursor=start+emoji.length
+      input.setSelectionRange(cursor,cursor)
+    })
+  }
+
+  function toggleEmojiPicker(){
+    setEmojiPickerOpen(open=>!open)
+  }
+
+  function closeEmojiPickerAndFocusComposer(){
+    setEmojiPickerOpen(false)
+    requestAnimationFrame(()=>composerRef.current?.focus())
+  }
+
+  function handleComposerKeyDown(event:ReactKeyboardEvent<HTMLInputElement>){
+    if(event.key==='Escape'&&emojiPickerOpen){
+      event.preventDefault()
+      closeEmojiPickerAndFocusComposer()
+    }
   }
 
   async function send(e:FormEvent<HTMLFormElement>){
     e.preventDefault()
     if(!active)return
-    const form=e.currentTarget
-    const body=String(new FormData(form).get('body')||'').trim()
+    const body=draft.trim()
     if(!body)return
     setBusy(true)
     const {error}=await supabase!.from('messages').insert({match_id:active.id,sender_id:user.id,body})
     setBusy(false)
     if(error)setMsg(error.message)
-    else form.reset()
+    else{
+      setDraft('')
+      setEmojiPickerOpen(false)
+      requestAnimationFrame(()=>composerRef.current?.focus())
+    }
   }
 
   async function block(){
@@ -358,6 +435,8 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     setOlderMessagesLoading(false)
     setOlderMessagesError('')
     setOpeningLines([])
+    setDraft('')
+    setEmojiPickerOpen(false)
     setMatchProfile(null)
     setMatchProfileLoading(false)
     setMatchProfileError('')
@@ -447,7 +526,48 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
       </div>}
       <form className="composer" onSubmit={send}>
         <label className="sr-only" htmlFor="body">Message</label>
-        <input ref={composerRef} id="body" name="body" maxLength={1000} placeholder="Write a respectful message…" autoComplete="off" disabled={busy}/>
+        <input
+          ref={composerRef}
+          id="body"
+          name="body"
+          maxLength={1000}
+          value={draft}
+          onChange={event=>setDraft(event.target.value)}
+          onKeyDown={handleComposerKeyDown}
+          placeholder="Write a respectful message…"
+          autoComplete="off"
+          disabled={busy}
+        />
+        <div className="composer-emoji">
+          <button
+            ref={emojiButtonRef}
+            type="button"
+            className="composer-emoji-toggle"
+            aria-label="Add emoji"
+            aria-expanded={emojiPickerOpen}
+            aria-controls="chat-emoji-picker"
+            onClick={toggleEmojiPicker}
+            disabled={busy}
+          >
+            <Smile size={20} aria-hidden="true"/>
+          </button>
+          {emojiPickerOpen&&<div
+            ref={emojiPickerRef}
+            id="chat-emoji-picker"
+            className="composer-emoji-picker"
+            role="dialog"
+            aria-label="Choose an emoji"
+          >
+            <div className="composer-emoji-grid">
+              {chatEmojis.map(emoji=><button
+                type="button"
+                key={emoji}
+                aria-label={`Add ${emoji}`}
+                onClick={()=>insertEmoji(emoji)}
+              >{emoji}</button>)}
+            </div>
+          </div>}
+        </div>
         <button className="primary" disabled={busy}>Send</button>
       </form></>:<p>Select a match to start chatting.</p>}</div>
     </div>

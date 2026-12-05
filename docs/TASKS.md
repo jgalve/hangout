@@ -235,3 +235,15 @@ Use this lightweight template per feature.
   - [x] Photo storage cleanup follows each photo's URL so changing defaults cannot delete or overwrite the wrong image.
 - Files: `src/components/ProfileEditor.tsx`, `src/styles.css`
 - QA results: Local TypeScript build and Vite production build passed. `git diff --check` passed. npm's global launcher is missing required modules; local binaries were used for validation.
+
+## Feature: Chat emoji picker
+- Status: Implemented
+- Goal: Let users insert predefined emojis into chat messages without leaving the composer.
+- Acceptance criteria:
+  - [x] Add an accessible emoji button beside the message Send button.
+  - [x] Insert emojis at the input cursor position and restore cursor focus.
+  - [x] Close the picker after insertion or outside/Escape dismissal.
+  - [x] Respect the 1,000-character message limit and existing busy states.
+  - [x] Provide 44px emoji and toggle targets with responsive styling.
+- Files: `src/components/MatchesChat.tsx`, `src/styles.css`, `docs/UX-FLOWS.md`
+- QA results: `npm run typecheck`, `npm run build`, and `git diff --check` passed. Build retains the existing oversized initial-chunk warning.

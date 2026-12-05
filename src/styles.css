@@ -2200,10 +2200,65 @@ header button {
 }
 .composer {
   display: flex;
+  align-items: center;
   gap: .5rem;
 }
 .composer input {
   margin: 0;
+}
+.composer-emoji {
+  position: relative;
+  flex: 0 0 auto;
+}
+.composer-emoji-toggle {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.composer-emoji-toggle:hover:not(:disabled) {
+  background: var(--color-secondary-soft);
+  border-color: var(--color-secondary-strong);
+}
+.composer-emoji-picker {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + .5rem);
+  z-index: 20;
+  width: min(248px, calc(100vw - 2rem));
+  padding: .5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgba(35, 32, 28, .14);
+}
+.composer-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 44px);
+  gap: .25rem;
+  justify-content: center;
+}
+.composer-emoji-grid button {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.composer-emoji-grid button:hover,
+.composer-emoji-grid button:focus-visible {
+  border-color: var(--color-border-strong);
+  background: var(--color-accent-soft);
 }
 .proposals {
   list-style: none;
