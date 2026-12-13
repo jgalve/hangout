@@ -225,6 +225,12 @@ Use this lightweight template per feature.
 
 ## Completed features
 
+### Match compatibility percentage
+- Status: Done
+- Goal: Show the existing compatibility estimate as plain text beside the shared place in the active chat header only, not the left match list.
+- Files: `src/components/MatchesChat.tsx`, `docs/DESIGN-SYSTEM.md`, `docs/UX-FLOWS.md`
+- QA results: `npm run build`, `npm run test:compatibility`, and `git diff --check` passed. The build retains the existing oversized initial-chunk warning.
+
 ### Profile photo gallery
 - Status: Done
 - Goal: Match profile photo previews to Discover card sizing, unify photo uploads, and allow choosing an extra photo as the default.

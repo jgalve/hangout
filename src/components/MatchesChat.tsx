@@ -526,7 +526,7 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
             <MatchAvatar url={match.other_photo_url} name={match.other_first_name} size="list"/>
             <span className="match-list-name">{match.other_first_name}</span>
             {Number(match.unread_count)>0&&<b>{match.unread_count}</b>}
-            <small>{getMatchLocationText(match)}</small>
+            <small>{match.shared_place_name||'Shared place'}</small>
           </button>
         </li>)}
       </ul></nav>
