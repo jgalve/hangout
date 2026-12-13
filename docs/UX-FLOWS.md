@@ -35,6 +35,7 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 
 ### Start a conversation with a match
 - Select a match to open its message history. Show the match's profile photo beside their name in the match list and active chat header, falling back to their initial if the photo is unavailable. Show three unique opening lines randomly selected from a curated list of 15 only after an empty history has loaded successfully.
+- Show the informational compatibility percentage as plain text beside the shared place in the match list and active chat header, using the same estimate as Discover without a meter or badge. It does not affect match behavior.
 - Load the newest 50 messages first and let users request older messages in pages while preserving their reading position. Start the chat at the newest message and auto-scroll new messages only while the user is already near the bottom.
 - Selecting an opening line fills the message composer without sending it; users can edit it or choose another line before sending.
 

@@ -2,9 +2,11 @@ import {FormEvent,KeyboardEvent as ReactKeyboardEvent,useEffect,useLayoutEffect,
 import type {User} from '@supabase/supabase-js'
 import {Smile} from 'lucide-react'
 import {supabase} from '../lib/supabase'
+import {calculateCompatibilityScore} from '../lib/profileCompatibility.js'
 import {ProfileDialog} from './ProfileDialog'
 import {ReportDialog} from './ReportDialog'
 import type {ViewableProfile} from './ProfileDialog'
+import type {CompatibilityCandidate,CompatibilityProfile} from '../lib/profileCompatibility.js'
 
 type Match={id:string;other_user_id:string;other_first_name:string;other_photo_url:string|null;shared_place_id:string|null;shared_place_name:string|null;unread_count:number}
 type MatchSocialLinks={facebook_url:string|null;instagram_url:string|null;tiktok_url:string|null}
@@ -55,6 +57,8 @@ function chooseOpeningLines(){
 
 export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
   const [matches,setMatches]=useState<Match[]>([])
+  const [compatibilityScores,setCompatibilityScores]=useState<Record<string,number|null>>({})
+  const [compatibilityError,setCompatibilityError]=useState('')
   const [active,setActive]=useState<Match|null>(null)
   const [messages,setMessages]=useState<Message[]>([])
   const [messagesLoading,setMessagesLoading]=useState(false)
@@ -79,6 +83,7 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
   const emojiPickerRef=useRef<HTMLDivElement>(null)
   const messageLogRef=useRef<HTMLDivElement>(null)
   const profileRequest=useRef(0)
+  const compatibilityRequest=useRef(0)
   const olderMessagesRequest=useRef(0)
   const shouldStickToBottom=useRef(true)
   const pendingScrollAdjustment=useRef<{scrollHeight:number;scrollTop:number}|null>(null)
@@ -104,6 +109,7 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
     }
     const nextMatches=(data||[]) as Match[]
     setMatches(nextMatches)
+    await loadCompatibilityScores(nextMatches)
     if(active&&!nextMatches.some(match=>match.id===active.id)){
       olderMessagesRequest.current+=1
       profileRequest.current+=1
@@ -120,6 +126,55 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
       setMatchProfileLoading(false)
       setMatchProfileError('')
     }
+  }
+
+  async function loadCompatibilityScores(nextMatches:Match[]){
+    const requestId=++compatibilityRequest.current
+    setCompatibilityScores({})
+    setCompatibilityError('')
+    if(!nextMatches.length)return
+
+    const {data,error}=await supabase!.from('profiles')
+      .select('birth_date,hangout_personality,custom_hangout_personality,dating_intention')
+      .eq('id',user.id)
+      .maybeSingle()
+    if(requestId!==compatibilityRequest.current)return
+    if(error){
+      setCompatibilityError(error.message)
+      return
+    }
+    if(!data){
+      setCompatibilityError('Your profile details could not be found.')
+      return
+    }
+
+    const viewer:CompatibilityProfile={
+      birth_date:data.birth_date,
+      hangout_personality:data.hangout_personality||[],
+      custom_hangout_personality:data.custom_hangout_personality,
+      dating_intention:data.dating_intention,
+    }
+    const results=await Promise.all(nextMatches.map(async match=>{
+      const {data:profileData,error:profileError}=await supabase!.rpc('get_match_profile',{match_uuid:match.id})
+      if(profileError)return {matchId:match.id,error:profileError.message}
+      const candidate=(profileData||[])[0] as CompatibilityCandidate|undefined
+      if(!candidate)return {matchId:match.id,error:`${match.other_first_name}'s compatibility details are unavailable.`}
+      return {matchId:match.id,score:calculateCompatibilityScore(viewer,candidate)}
+    }))
+    if(requestId!==compatibilityRequest.current)return
+
+    setCompatibilityScores(Object.fromEntries(results
+      .filter((result):result is typeof result&{score:number|null}=>'score'in result)
+      .map(result=>[result.matchId,result.score])))
+    const errors=results.filter((result):result is typeof result&{error:string}=>'error'in result)
+    if(errors.length)setCompatibilityError(errors.map(result=>result.error).join(' '))
+  }
+
+  function getMatchLocationText(match:Match){
+    const location=match.shared_place_name||'Shared place'
+    const score=compatibilityScores[match.id]
+    if(score===undefined)return location
+    return `${location} · ${score===null?'Compatibility unavailable':`${score}% compatibility`}`
   }
 
   function clearActiveMatch(){
@@ -463,6 +518,7 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
 
   return <section className="panel matches">
     <h2>Matches & chat</h2>
+    {compatibilityError&&<p className="hangout-ranking-error" role="alert">Compatibility estimates are unavailable: {compatibilityError}</p>}
     <div className="match-layout">
       <nav aria-label="Matches"><ul>
         {matches.map(match=><li key={match.id}>
@@ -470,7 +526,7 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
             <MatchAvatar url={match.other_photo_url} name={match.other_first_name} size="list"/>
             <span className="match-list-name">{match.other_first_name}</span>
             {Number(match.unread_count)>0&&<b>{match.unread_count}</b>}
-            <small>{match.shared_place_name||'Shared place'}</small>
+            <small>{getMatchLocationText(match)}</small>
           </button>
         </li>)}
       </ul></nav>
@@ -480,7 +536,7 @@ export function MatchesChat({user,refreshKey}:{user:User;refreshKey:number}){
             <MatchAvatar url={active.other_photo_url} name={active.other_first_name} size="header"/>
             <div>
               <h3>{active.other_first_name}</h3>
-              <small>{active.shared_place_name}</small>
+              <small>{getMatchLocationText(active)}</small>
             </div>
           </div>
           {socialLinksLoading&&<small className="match-social-status" role="status">Loading social profiles…</small>}
