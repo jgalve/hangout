@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select extensions.plan(8);
+select extensions.plan(9);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -15,6 +15,7 @@ update public.profiles
 set first_name = 'Bravo',
     birth_date = date '1990-01-01',
     bio = 'Likes quiet cafes.',
+    occupation = 'Ceramic artist',
     photo_url = 'https://example.test/bravo.jpg',
     additional_photo_urls = array['https://example.test/bravo-2.jpg', null]::text[],
     hangout_personality = array['Coffee', 'Explore', 'Foodie']::text[],
@@ -68,6 +69,13 @@ select extensions.is(
    from public.get_match_profile('44444444-4444-4444-8444-444444444444')),
   'Coffee,Explore,Foodie|Reader',
   'the match profile returns hangout personalities'
+);
+
+select extensions.is(
+  (select occupation
+   from public.get_match_profile('44444444-4444-4444-8444-444444444444')),
+  'Ceramic artist',
+  'the match profile returns occupation'
 );
 
 select extensions.is(

@@ -208,6 +208,7 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
   const [firstName,setFirstName]=useState('')
   const [birthDate,setBirthDate]=useState('')
   const [bio,setBio]=useState('')
+  const [occupation,setOccupation]=useState('')
   const [facebookUrl,setFacebookUrl]=useState('')
   const [instagramUrl,setInstagramUrl]=useState('')
   const [tiktokUrl,setTiktokUrl]=useState('')
@@ -265,6 +266,7 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
         setFirstName(data.first_name||user.user_metadata.first_name||'')
         setBirthDate(data.birth_date||'')
         setBio(data.bio||'')
+        setOccupation(data.occupation||'')
         setFacebookUrl(data.facebook_url||'')
         setInstagramUrl(data.instagram_url||'')
         setTiktokUrl(data.tiktok_url||'')
@@ -308,6 +310,11 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
     }
     if(!datingIntentions.includes(datingIntention)){
       setMsg('Choose a primary dating intention before saving your profile.')
+      return
+    }
+    const normalizedOccupation=occupation.trim()
+    if(normalizedOccupation.length>50){
+      setMsg('Keep your occupation to 50 characters or fewer.')
       return
     }
     let socialProfileUrls:{facebook_url:string|null;instagram_url:string|null;tiktok_url:string|null}
@@ -359,6 +366,7 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
         first_name:firstName.trim(),
         birth_date:birth||null,
         bio:bio.trim(),
+        occupation:normalizedOccupation||null,
         dating_intention:datingIntention,
         hangout_personality:hangoutPersonality,
         custom_hangout_personality:customPersonality||null,
@@ -699,6 +707,7 @@ export function ProfileEditor({user,onDeletionRequested}:{user:User;onDeletionRe
           :'Enter a valid birth date to see your age and zodiac sign.'}
       </p>}
       <label>Short bio<textarea name="bio" value={bio} onChange={e=>setBio(e.target.value)} maxLength={280} placeholder="Coffee walks, live music, weekend markets…"/></label>
+      <label>Occupation<input name="occupation" value={occupation} onChange={e=>setOccupation(e.target.value)} maxLength={50} placeholder="Product designer, chef, student…"/></label>
       <label>Primary dating intention
         <select name="dating_intention" value={datingIntention} onChange={e=>{
           if(isDatingIntention(e.target.value))setDatingIntention(e.target.value)

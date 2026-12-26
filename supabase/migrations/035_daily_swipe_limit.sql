@@ -1,4 +1,4 @@
-create table public.swipe_daily_usage (
+create table if not exists public.swipe_daily_usage (
   user_id uuid not null references public.profiles(id) on delete cascade,
   usage_date date not null,
   swipe_count integer not null default 0 check (swipe_count between 0 and 20),

@@ -14,6 +14,7 @@ export type ViewableProfile={
   age:number|null
   zodiac_sign:string|null
   bio:string
+  occupation:string|null
   photo_url:string|null
   hangout_personality:HangoutPersonality[]
   custom_hangout_personality:string|null
@@ -102,6 +103,7 @@ export function ProfileDialog({person,onClose}:{person:ViewableProfile;onClose:(
     <section className="profile-details">
       <h3>About</h3>
       <p>{person.bio||'No bio added yet.'}</p>
+      {person.occupation&&<p><strong>Occupation:</strong> {person.occupation}</p>}
       <p><strong>Looking for:</strong> {person.dating_intention}</p>
       {person.gender_identity&&<p><strong>Gender:</strong> {person.gender_identity==='self_described'?person.gender_identity_detail:genderLabels[person.gender_identity]}</p>}
     </section>

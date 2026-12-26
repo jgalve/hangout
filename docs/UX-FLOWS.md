@@ -26,11 +26,11 @@ Document entry points, steps, decision states, validation, error/empty/loading/s
 - Gender identity is optional. Users may choose Woman, Man, Non-binary, Self-described, or Prefer not to say. Self-described identity requires a short description (up to 50 characters).
 - Interested-in preferences are separate from identity. Users may select one or more categories, or keep the default Open to everyone.
 - Discover uses preferences mutually for disclosed categories. A profile that does not disclose identity may still appear; never infer or require gender identity.
-- Gender identity, dating intention, and bio are shown in a profile popup opened from a Discover card, not on the card itself. Preference settings are private and are not returned for other users.
+- Gender identity, occupation, dating intention, and bio are shown in a profile popup opened from a Discover card, not on the card itself. Occupation is optional and limited to 50 characters. Preference settings are private and are not returned for other users.
 
 ### View a profile from Discover
 - Select a Discover card to open the person's full profile in a dialog; swipe actions remain separate.
-- The dialog shows their age and zodiac sign, photos, bio, dating intention, disclosed gender identity, Hangout personality, and shared places with any place stories. It does not expose their exact birth date or private discovery preferences.
+- The dialog shows their age and zodiac sign, photos, bio, optional occupation, dating intention, disclosed gender identity, Hangout personality, and shared places with any place stories. It does not expose their exact birth date or private discovery preferences.
 - Close the dialog or press Escape to return to the same Discover list.
 
 ### Start a conversation with a match

@@ -159,6 +159,20 @@ Use this lightweight template per feature.
 - QA results: `npm run build` and `git diff --check` passed. The rollback-wrapped remote pgTAP run completed with exit code 0 and final assertion `ok 23`; a read-only check confirmed no test fixtures remained. Review identified and the implementation addressed concurrent message/meetup writes and stale remote chat state.
 - Unresolved items: The full database suite remains unverified; prior direct remote runs found failures in other database test files.
 
+## Feature: Profile occupation
+- Status: Implemented; applied locally and hosted
+- Goal: Let users add an optional occupation to their profile and show it in Discover and match profile dialogs.
+- Acceptance criteria:
+  - [x] Profile editor loads, validates, saves, and clears occupation.
+  - [x] Occupation is limited to 50 characters in the UI and database.
+  - [x] Discover and match profile RPCs return occupation only through authorized profile flows.
+  - [x] Profile dialog displays occupation when it is present.
+  - [x] Apply migration 036 and run occupation match-profile pgTAP coverage against the local Supabase database.
+  - [x] Apply migrations 034–036 to the linked hosted Supabase project and verify the occupation column and RPC signatures.
+- Files: `src/types.ts`, `src/components/ProfileEditor.tsx`, `src/components/ProfileDialog.tsx`, `supabase/migrations/036_profile_occupation.sql`, `supabase/tests/database/match_profile_view.test.sql`, `docs/UX-FLOWS.md`
+- Developer notes: Migration 036 recreates the discovery and match-profile RPC chains so the new field is returned consistently without changing private preferences or birth-date exposure.
+- QA results: `npm run typecheck`, `npm run test:compatibility`, `npm run build`, and `git diff --check` passed. Local migrations 035 and 036 were applied successfully. The targeted match-profile pgTAP test passed all 9 assertions. The full 256-test local suite passed 254 assertions; `admin_dashboard.test.sql` had 2 fixture-count failures because the local database contains 5 users where that test expects 4. Migrations 034–036 are applied both locally and on the linked hosted project. Read-only hosted checks confirmed the occupation column and all three profile RPC signatures exist; responsive UI verification remains pending.
+
 ## Feature: Self-serve account deletion
 - Status: In QA; immediate-deletion policy is applied, but automatic processing is paused pending a safe scheduler
 - Goal: Give users a recent-auth-gated deletion request, immediate access lockout, deletion eligibility on the next worker run, and retryable permanent cleanup while retaining only anonymized report/moderation safety evidence.
